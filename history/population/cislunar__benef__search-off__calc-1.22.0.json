@@ -1,0 +1,144 @@
+{
+ "aerocapture_pct": 0.0,
+ "at_ceiling": 0,
+ "at_ceiling_pct": 0.0,
+ "bound_pct": 0.02180982138665027,
+ "cadence_median": 2.616944989810719,
+ "calendar_mult_max": 1.0,
+ "calendar_mult_median": 1.0,
+ "clearing_median": 1.0,
+ "clearing_min": 0.8967805935500189,
+ "cycle_pct": 47.838631554873665,
+ "evaluable": 660253,
+ "fleet_max": 1.0,
+ "fleet_median": 1.0,
+ "isru_pct": 9.563606678046142,
+ "n_max": 1.0,
+ "n_median": 1.0,
+ "objective": 4.52980519737922,
+ "propellants": [
+  [
+   "Xenon  (Hall / ion)",
+   62.059543841527415
+  ],
+  [
+   "Iodine  (Hall / gridded)",
+   14.346470216719954
+  ],
+  [
+   "Water  (gridded ion / ECR)",
+   13.295660905743707
+  ],
+  [
+   "hydrolox  (LH2 / LOX)",
+   9.563758135139105
+  ],
+  [
+   "Krypton  (Hall)",
+   0.5297969111840461
+  ],
+  [
+   "methalox  (LCH4 / LOX)",
+   0.16433094586469127
+  ],
+  [
+   "Argon  (Hall / ion)",
+   0.0336234746377525
+  ],
+  [
+   "FEEP  (indium field emission)",
+   0.006209740811476813
+  ],
+  [
+   "MMH / NTO  (hypergolic)",
+   0.0006058283718513963
+  ]
+ ],
+ "repl_best": {
+  "designation": "2014 UV210",
+  "margin": 1.369609552597485,
+  "obj": 6.204064469736315,
+  "propellant": "FEEP  (indium field emission)",
+  "rank": 33
+ },
+ "repl_propellants": [
+  [
+   "FEEP  (indium field emission)",
+   100.0
+  ]
+ ],
+ "repl_rows": 41,
+ "rows": 660253,
+ "sat_max": 1.0,
+ "sat_median": 1.0,
+ "sat_min": 1.0,
+ "span_median": 7.632186256108511,
+ "unsold_rows": 0,
+ "vehicles": [
+  [
+   "Falcon Heavy (reusable side cores)",
+   57.115681413034096
+  ],
+  [
+   "SLS Block 1B (Cargo)",
+   40.28319447242193
+  ],
+  [
+   "New Glenn",
+   2.314415837565297
+  ],
+  [
+   "H3 (24L)",
+   0.07754603159697873
+  ],
+  [
+   "Long March 7",
+   0.06164303683587958
+  ],
+  [
+   "Vulcan Centaur VC6",
+   0.056342038582179864
+  ],
+  [
+   "Falcon 9 (reusable)",
+   0.031200161150346913
+  ],
+  [
+   "Long March 5",
+   0.02317293522331591
+  ],
+  [
+   "Ariane 6 (A64)",
+   0.013934052552582116
+  ],
+  [
+   "LVM3 (GSLV Mk III)",
+   0.01181365325110223
+  ],
+  [
+   "Soyuz-2.1b",
+   0.009238882670733795
+  ],
+  [
+   "Atlas V 551",
+   0.0013631138366656417
+  ],
+  [
+   "Ariane 6 (A62)",
+   0.00045437127888854726
+  ]
+ ],
+ "w_gt_trips": 0,
+ "w_lt_trips_pct": 99.70132661267726,
+ "window_pct": 26.161335124565888,
+ "winner": {
+  "concentration_ratio": 1.550132625994695,
+  "designation": "2018 DT",
+  "fleet_ships": 1.0,
+  "max_payload_kg": 141375.0,
+  "programme_missions": 1.0,
+  "propellant": "Iodine  (Hall / gridded)",
+  "spectral_type": "M",
+  "vehicle": "Falcon Heavy (reusable side cores)"
+ }
+}
