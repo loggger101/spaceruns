@@ -1,5 +1,12 @@
 # Campaign findings - 2026-09-11/13 - COMPLETE
 
+> **Not the newest matrix.** The 32-cell 2x2 at calc 1.48.0 (every destination,
+> run in Rust, 2026-11/12) ran under its own driver, not `run_queue.py`, so it
+> has no rows in `results.csv`; its record is
+> [`logs/run10_2x2_calc-1.48.0.progress.json`](logs/run10_2x2_calc-1.48.0.progress.json)
+> and its notes are [master v1.88.0](../versions.md#master-v1880). This file and
+> `results.csv` stay this campaign's own: the ledger is a single-release artifact.
+
 The **28-cell** full-matrix campaign finished on 2026-09-13: seven destinations
 x {raw, beneficiated} x {programme search off, on}, every cell on the full
 1,555,667-row catalog. **28 of 28 cells, 47.14 h of queue time, zero failed
