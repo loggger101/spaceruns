@@ -274,3 +274,44 @@ queue finished in 47.14 h
 
 ===== detached (no console) start: drive.py =====
       pid 628
+
+===== detached (no console) start: drive_destinations.py =====
+      pid 33816
+
+===== detached (no console) start: drive_destinations.py =====
+      pid 39360
+
+===== detached (no console) start: drive_destinations.py =====
+      pid 27016
+
+===== detached (no console) start: drive_destinations.py =====
+      pid 65476
+
+===== detached (no console) start: drive_destinations.py =====
+      pid 27580
+
+===== detached (no console) start: drive.py =====
+      pid 47592
+
+===== detached (no console) start: drive.py =====
+      pid 21900
+
+===== detached (no console) start: drive.py =====
+      pid 78692
+Traceback (most recent call last):
+  File "C:\Users\Owner\OneDrive\Documents\GitHub\economicspace\asteroid_pipeline\_run10_2x2_calc-1.48.0_2026-11-20\drive.py", line 404, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Owner\OneDrive\Documents\GitHub\economicspace\asteroid_pipeline\_run10_2x2_calc-1.48.0_2026-11-20\drive.py", line 398, in main
+    run_one(*q)
+    ~~~~~~~^^^^
+  File "C:\Users\Owner\OneDrive\Documents\GitHub\economicspace\asteroid_pipeline\_run10_2x2_calc-1.48.0_2026-11-20\drive.py", line 342, in run_one
+    save()
+    ~~~~^^
+  File "C:\Users\Owner\OneDrive\Documents\GitHub\economicspace\asteroid_pipeline\_run10_2x2_calc-1.48.0_2026-11-20\drive.py", line 88, in save
+    os.replace(tmp, STATUS)
+    ~~~~~~~~~~^^^^^^^^^^^^^
+PermissionError: [WinError 5] Access is denied: 'C:\\Users\\Owner\\OneDrive\\Documents\\GitHub\\economicspace\\asteroid_pipeline\\_run10_2x2_calc-1.48.0_2026-11-20\\status.json.tmp' -> 'C:\\Users\\Owner\\OneDrive\\Documents\\GitHub\\economicspace\\asteroid_pipeline\\_run10_2x2_calc-1.48.0_2026-11-20\\status.json'
+
+===== detached (no console) start: drive.py =====
+      pid 66600
