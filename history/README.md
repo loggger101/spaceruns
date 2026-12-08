@@ -2,6 +2,10 @@
 
 7 destinations x {raw, beneficiated} x {search OFF (N=1), search ON} = 28 cells.
 
+  NOT THE NEWEST MATRIX: the 32-cell 2x2 at calc 1.48.0 (2026-11/12, Rust)
+  ran under its own driver, not run_queue.py, and is recorded in
+  logs/run10_2x2_calc-1.48.0.progress.json and versions.md, master v1.88.0.
+
 This is the SECOND full-matrix campaign.  The first ran 2026-08-23/24 on calc
 `1.17.7` over five destinations and twenty cells; it is complete, and its
 ledger, its frozen Stage 2 prices and its memory record are kept under
