@@ -172,22 +172,34 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       The citations are derived rather than listed.  CITATIONS.md's section 7
       says this repo does not duplicate sources, it says where they are, so
       the sheet reads them: the `notes` and `reference_year` of each
-      `spacecost` row, the price-source columns of the Module 2 catalog, the
+      Stage 3 row, the price-source columns of the Stage 2 table, the
       provenance columns Stage 1 writes, and the config comment `ui_meta`
-      already scrapes for the dashboard's help text.
+      already scrapes for the dashboard's help text.  Every input opens on
+      the exact place its value was read from (`read_from`): the file this
+      run read, from the repository root (the live or a frozen Stage 3 set,
+      the cached price release, the catalog, the run's own archived row) or
+      from site-packages for an installed package's code, then its row and
+      column, or the line and the name defined on it.  The parts follow the
+      model's own order: what the body fixes before any candidate, the
+      transfer, the fixed point and the stage its last pass sizes, the
+      settle-up (payload, hold, return stack, power), the stack, the clock,
+      the winning rung's market and cost, the answer, and last the two
+      searches that chose the ratio and the programme.
 
       It carries three checks on the PAGE rather than the model, because a
       substitution can omit a term or round an operand past reproducing its
       own answer while every derived quantity is still right.  `--check`
       evaluates every substitution and holds it to the value printed beside
-      it; it requires every input to name a file and a row, column or field;
+      it; it OPENS every input's cited file and finds the value in the cited
+      row and column (or the field or constant on the cited line), and
+      refuses a citation that names a repository in prose instead of a file;
       and it traces every number on the page to a tagged input, a step's
       value, an operand or a `claim()`ed table cell, at the precision it is
       printed to.  The five tables that are the document re-run at another
       setting (the fixed point's earlier passes, the concentration ladder,
       the programme ladders) are excused by name on the page and in the
-      count.  `--self-test` perturbs a printed value and confirms the check
-      goes red.
+      count.  `--self-test` perturbs a printed value and plants seven wrong
+      citations, and confirms the checks go red on each.
 
       Its last part, "Backing, row by row", gives every tagged row an entry:
       where it was read from, the published source it rests on (the
