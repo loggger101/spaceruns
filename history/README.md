@@ -191,17 +191,28 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       own answer while every derived quantity is still right.  `--check`
       evaluates every substitution and holds it to the value printed beside
       it; it OPENS every input's cited file and finds the value in the cited
-      row and column (or the field or constant on the cited line), and
+      row and column (or on the cited line: a constant evaluated in its
+      module, a literal read off the line), and
       refuses a citation that names a repository in prose instead of a file;
       and it traces every number on the page to a tagged input, a step's
       value, an operand or a `claim()`ed table cell, at the precision it is
       printed to.  The five tables that are the document re-run at another
       setting (the fixed point's earlier passes, the concentration ladder,
       the programme ladders) are excused by name on the page and in the
-      count.  `--self-test` perturbs a printed value and plants seven wrong
-      citations, and confirms the checks go red on each.
+      count.  `--self-test` perturbs a printed value and plants nine wrong
+      citations and four wrong references, and confirms the checks go red
+      on each.
 
-      Its last part, "Backing, row by row", gives every tagged row an entry:
+      A step whose relation a published work states (the rocket equation,
+      vis-viva, Hohmann's ellipse and the rest of `RELATIONS`) names the
+      relation and its works on its own row, and a constant cited to a line
+      of code quotes the sentences of that line's comment that name a
+      published source.  The last part, "References", lists each work the
+      page names in full, read from CITATIONS.md section 4; `--check` holds
+      every such step to carrying its works and every work to an entry, and
+      reads the register both ways.
+
+      Its part "Backing, row by row" gives every tagged row an entry:
       where it was read from, the published source it rests on (the
       sentences of its citation that name one, quoted), and how the page
       verifies it (which steps spend it, whether its substitution
