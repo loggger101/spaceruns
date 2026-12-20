@@ -191,14 +191,15 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       own answer while every derived quantity is still right.  `--check`
       evaluates every substitution and holds it to the value printed beside
       it; it OPENS every input's cited file and finds the value in the cited
-      row and column (or the field or constant on the cited line), and
+      row and column (or on the cited line: a constant evaluated in its
+      module, a literal read off the line), and
       refuses a citation that names a repository in prose instead of a file;
       and it traces every number on the page to a tagged input, a step's
       value, an operand or a `claim()`ed table cell, at the precision it is
       printed to.  The five tables that are the document re-run at another
       setting (the fixed point's earlier passes, the concentration ladder,
       the programme ladders) are excused by name on the page and in the
-      count.  `--self-test` perturbs a printed value and plants seven wrong
+      count.  `--self-test` perturbs a printed value and plants nine wrong
       citations, and confirms the checks go red on each.
 
       Its last part, "Backing, row by row", gives every tagged row an entry:
