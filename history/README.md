@@ -197,7 +197,8 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       refuses a citation that names a repository in prose instead of a file;
       and it traces every number on the page to a tagged input, a step's
       value, an operand or a `claim()`ed table cell, at the precision it is
-      printed to.  The tables that are the document re-run at another
+      printed to; and it refuses an input no step spends.  The tables that
+      are the document re-run at another
       setting (the fixed point's earlier passes, both relaxed re-solves, the
       smaller loads priced under the body's budget, the concentration
       ladder, the programme ladders) are excused by name on the page and in
