@@ -209,7 +209,7 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       `asteroid_pipeline/_inputs_backup_<date>*` keeps the build in force
       until that date, as the CSV Stage 4 read or as the release's parquet
       beside the manifest that names its sha256, and the build is taken only
-      where the body there agrees with every body column the row recorded.  `--self-test` perturbs a printed value and plants nine wrong
+      where the body there agrees with every body column the row recorded.  `--self-test` perturbs a printed value and plants ten wrong
       citations and four wrong references, and confirms the checks go red
       on each.
 
