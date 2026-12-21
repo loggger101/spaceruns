@@ -177,7 +177,8 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       already scrapes for the dashboard's help text.  Every input opens on
       the exact place its value was read from (`read_from`): the file this
       run read, from the repository root (the live or a frozen Stage 3 set,
-      the cached price release, the catalog, the run's own archived row) or
+      the cached price release, the catalog build the run read, the run's
+      own archived row) or
       from site-packages for an installed package's code, then its row and
       column, or the line and the name defined on it.  The parts follow the
       model's own order: what the body fixes before any candidate, the
@@ -196,10 +197,21 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       refuses a citation that names a repository in prose instead of a file;
       and it traces every number on the page to a tagged input, a step's
       value, an operand or a `claim()`ed table cell, at the precision it is
-      printed to.  The five tables that are the document re-run at another
-      setting (the fixed point's earlier passes, the concentration ladder,
-      the programme ladders) are excused by name on the page and in the
-      count.  `--self-test` perturbs a printed value and plants nine wrong
+      printed to; it finds every number a step spends in a row or a tagged
+      table (T1, T2, ...) that step cites, or in its formula; and it refuses
+      an input no step spends.  The tables that
+      are the document re-run at another
+      setting (the fixed point's earlier passes, both relaxed re-solves, the
+      smaller loads priced under the body's budget, the concentration
+      ladder, the programme ladders) are excused by name on the page and in
+      the count.  A payload priced again under a ceiling is worked out link
+      by link, in the model's order, when one repair led to another.
+
+      An archived row is derived from the catalog build its run read: each
+      `asteroid_pipeline/_inputs_backup_<date>*` keeps the build in force
+      until that date, as the CSV Stage 4 read or as the release's parquet
+      beside the manifest that names its sha256, and the build is taken only
+      where the body there agrees with every body column the row recorded.  `--self-test` perturbs a printed value and plants ten wrong
       citations and four wrong references, and confirms the checks go red
       on each.
 
