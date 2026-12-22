@@ -225,14 +225,23 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       reads the register both ways.
 
       Its part "Backing, row by row" gives every tagged row an entry:
-      where it was read from, the published source it rests on (the
-      sentences of its citation that name one, quoted), and how the page
+      where it was read from, the published source it rests on, and how the page
       verifies it (which steps spend it, whether its substitution
-      re-evaluates, which of the run's columns it equals).  An input nothing
-      outside the repo stands behind (a setting, a judgement, an
-      unreferenced constant, a value not measured for this body) is marked
-      **(needs backing)**, as is a step that spends one; the flag is printed
-      on the row too, and `--check` holds the two in step.  A source the
+      re-evaluates, which of the run's columns it equals).  The source comes
+      from `published.csv`, one line per quantity: the work (in full in
+      CITATIONS.md section 4), the page or table, the published figure or
+      range, its unit, and what it measured.  The page works out how the
+      value sits against it.  Inside a figure for the same quantity
+      (`states`) the input is sourced; outside it, or beside the nearest
+      figure for another one (`near`), it is marked **(judgement)** with the
+      gap in percent or times; a choice about the search is marked
+      **(setting)**; and an input nothing was found for is marked
+      **(needs backing)**, as is a step that spends one.  Where the register
+      has no line, a sentence the citation quotes counts only if it prints
+      the value.  The flag is printed on the row too, and `--check` holds
+      the two in step.  A mineral's share of the body carries the same line
+      in the ore table: what a laboratory found in the matching meteorite,
+      or what a spacecraft brought back.  A source the
       installed spacecost release has withdrawn is refused even where the
       archived table the run read still cites it.
 
