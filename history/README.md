@@ -61,7 +61,7 @@ Inputs frozen for the whole campaign:
     that fly methalox are the population that cares.  The three fetching
     modules refuse to overwrite unasked now.
   Stage 2 mineral_value           2026-09-09, all SEVEN destinations priced in
-    one sitting, frozen into `stage2/`.  Never re-fetched during the campaign;
+    one sitting, frozen by hand (now spacesheet's `frozen/stage2/`).  Never re-fetched during the campaign;
     `run_cell.py` copies the right one into place per cell.
 
   Backup of the pre-campaign inputs: `asteroid_pipeline/_inputs_backup_2026-09-09/`
@@ -85,20 +85,13 @@ differences this matrix exists to measure.  Both alternatives are larger
 methodological changes than the thing they fix: pricing off the reference table
 alone abandons live prices entirely, and a price-pinning mechanism is new
 config surface added mid-campaign.  The per-destination values are auditable in
-`stage2/mineral_value_catalog.<dest>.csv`.
+spacesheet's `frozen/stage2/mineral_value_catalog.<dest>.csv`.
 
 ⚠️  A cross-destination claim resting on a difference finer than 1e-4 is not
 supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
 
 ## Layout
 
-  `stage2/mineral_value_catalog.<dest>.csv`  the seven frozen price catalogs
-  `stage3/{launch_vehicles,propellants,operational_costs}.csv`  the spacecost
-      0.3.x Module 3 tables this campaign flew, frozen on 2026-09-24 when the
-      live ones moved to spacecost v0.4.0.  Read by `worked_calculation.py`
-      for any row whose run ended before the live tables were written; three
-      propellant prices in them are the 2026-09-17 refetch, and the outbound
-      price is recovered from the row regardless.
   `run_cell.py <dest> <raw|benef> <off|on>`  one cell: install Stage 2,
       run `--stages 4`, time it, archive the output gzipped to `cells/`,
       append one row to `results.csv`.  For this campaign it copied the
@@ -136,21 +129,11 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       searching `cells/`, which is what keeps a re-measurement from being
       picked up as though it were one of the campaign's own cells, and the
       tag filter runs both ways so neither set can contaminate the other.
-  `worked_calculation.py`  the worked derivation of ONE mission, section by
-      section, every equation with its substitution under it.  The mission is
-      the best case of whatever finished results are on disk, compared across
-      the live Stage 4 catalog and every archived cell, so "which one" is a
-      measurement rather than whichever file got passed in.  Every figure is
-      re-derived from the equations and then checked column by column against
-      that mission's own row; `--verify` runs the check and writes nothing,
-      `--audit` adds the completeness audit below, `--pdf` renders with
-      headless Chrome, `--cell` and `--designation` override the choice.
-      Since master v1.99.10 it derives calc 1.47.0's electric units
-      (`separate_ep_units`, rc-246) and entry-speed heat shield
-      (`scale_tps_with_entry_speed`, rc-134), so current electric and
-      scaled-shield rows reproduce.  It is the only script here that imports `master`,
-      and the only campaign output that is gitignored rather than committed,
-      because it is generated from the run it describes.
+  The worked calculation and the verification worksheet, which derive one
+      mission from the equations and hold it to its row, are in
+      [spacesheet](https://github.com/loggger101/spacesheet)
+      since 2026-12-23, with `published.csv` and the frozen `stage2/` and
+      `stage3/` tables (its `frozen/`).
   `cargo_golden.py`  the seam into `spacevalue.cargo` (calc 1.33.0 on).
       `record DIR` hashes thirteen small cislunar cells, one per cargo branch
       `verify.py`'s four cells never reach (each market model, phases off,
@@ -161,258 +144,6 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
       release that moves a number.  It builds cells through `verify.py`, so it
       reaches `master` the same way and writes only under `.verify/scratch/`
       and `DIR`.
-  `verification_sheet.py`  a SECOND renderer over the same derivation, for a
-      reader who wants to reproduce the answer on paper rather than read
-      about it.  The narrative document explains the model; this one tags
-      every input, cites the file, row and column it came from, names the
-      tags each step consumes, and elides nothing.  It computes no model
-      quantity of its own either: both renderers read one `build()`, so they
-      cannot disagree.
-
-      The citations are derived rather than listed.  CITATIONS.md's section 7
-      says this repo does not duplicate sources, it says where they are, so
-      the sheet reads them: the `notes` and `reference_year` of each
-      Stage 3 row, the price-source columns of the Stage 2 table, the
-      provenance columns Stage 1 writes, and the config comment `ui_meta`
-      already scrapes for the dashboard's help text.  Every input opens on
-      the exact place its value was read from (`read_from`): the file this
-      run read, from the repository root (the live or a frozen Stage 3 set,
-      the cached price release, the catalog build the run read, the run's
-      own archived row) or
-      from site-packages for an installed package's code, then its row and
-      column, or the line and the name defined on it.  The parts follow the
-      model's own order: what the body fixes before any candidate, the
-      transfer, the fixed point and the stage its last pass sizes, the
-      settle-up (payload, hold, return stack, power), the stack, the clock,
-      the winning rung's market and cost, the answer, and last the two
-      searches that chose the ratio and the programme.
-
-      It carries three checks on the PAGE rather than the model, because a
-      substitution can omit a term or round an operand past reproducing its
-      own answer while every derived quantity is still right.  `--check`
-      evaluates every substitution and holds it to the value printed beside
-      it; it OPENS every input's cited file and finds the value in the cited
-      row and column (or on the cited line: a constant evaluated in its
-      module, a literal read off the line), and
-      refuses a citation that names a repository in prose instead of a file;
-      and it traces every number on the page to a tagged input, a step's
-      value, an operand or a `claim()`ed table cell, at the precision it is
-      printed to; it finds every number a step spends in a row or a tagged
-      table (T1, T2, ...) that step cites, or in its formula; and it refuses
-      an input no step spends.  The tables that
-      are the document re-run at another
-      setting (the fixed point's earlier passes, both relaxed re-solves, the
-      smaller loads priced under the body's budget, the concentration
-      ladder, the programme ladders) are excused by name on the page and in
-      the count.  A payload priced again under a ceiling is worked out link
-      by link, in the model's order, when one repair led to another.
-
-      An archived row is derived from the catalog build its run read: each
-      `asteroid_pipeline/_inputs_backup_<date>*` keeps the build in force
-      until that date, as the CSV Stage 4 read or as the release's parquet
-      beside the manifest that names its sha256, and the build is taken only
-      where the body there agrees with every body column the row recorded.  `--self-test` perturbs a printed value and plants ten wrong
-      citations and four wrong references, and confirms the checks go red
-      on each.
-
-      A step whose relation a published work states (the rocket equation,
-      vis-viva, Hohmann's ellipse and the rest of `RELATIONS`) names the
-      relation and its works on its own row, and a constant cited to a line
-      of code quotes the sentences of that line's comment that name a
-      published source.  The last part, "References", lists each work the
-      page names in full, read from CITATIONS.md section 4; `--check` holds
-      every such step to carrying its works and every work to an entry, and
-      reads the register both ways.
-
-      Its part "Backing, row by row" gives every tagged row an entry:
-      where it was read from, the published source it rests on, and how the page
-      verifies it (which steps spend it, whether its substitution
-      re-evaluates, which of the run's columns it equals).  The source comes
-      from `published.csv`, one line per quantity: the work (in full in
-      CITATIONS.md section 4), the page or table, the published figure or
-      range, its unit, and what it measured.  The page works out how the
-      value sits against it.  Inside a figure for the same quantity
-      (`states`) the input is sourced; outside it, or beside the nearest
-      figure for another one (`near`), it is marked **(judgement)** with the
-      gap in percent or times; a choice about the search is marked
-      **(setting)**; and an input nothing was found for is marked
-      **(needs backing)**, as is a step that spends one.  Where the register
-      has no line, a sentence the citation quotes counts only if it prints
-      the value.  The flag is printed on the row too, and `--check` holds
-      the two in step.  A mineral's share of the body carries the same line
-      in the ore table: what a laboratory found in the matching meteorite,
-      or what a spacecraft brought back.  A source the
-      installed spacecost release has withdrawn is refused even where the
-      archived table the run read still cites it.
-
-      It is set for A4 and prints in black: the page count follows the TABLE
-      font, not the body font, `--font` takes that trade, nothing is
-      truncated, screen furniture is hidden by the print rules
-      (`print_furniture()`), and `monochrome()` refuses a non-neutral colour
-      or a fill.  `--print-test` lays the page out as the printer does, so
-      clipping is measured rather than assumed.
-
-```
-py campaign/verification_sheet.py --check       # every line, every origin, every number
-py campaign/verification_sheet.py --pdf         # and render it
-py campaign/verification_sheet.py --pdf --font 8.6   # larger type, more pages
-py campaign/verification_sheet.py --print-test  # the page as the printer lays it out
-```
-
-  `worked_calculation_doc.py`  the renderer that script writes through.  It
-      decides what to say and in what order and computes no model quantity of
-      its own; the prose branches on the derived shape, so a raw
-      single-mission document and a beneficiated searched one are different
-      documents rather than one with blanks in it.
-
-      `SECTION_ORDER` is the one place a section's number, title and anchor
-      live: `sec()` writes the heading, `ref()` writes a cross-reference as a
-      real link, and `document()` asserts every section emitted its own anchor
-      exactly once.
-
-  ✅  It covers every destination and every architecture the search can
-  choose: seven destinations, both ore states, both programme settings,
-  aerocapture and the heat shield, ISRU return propellant, chemical as well as
-  electric propulsion, radioisotope power, cryogenic boil-off, all four market
-  models and insurance.
-
-  🚨  EVERY CONFIG DIAL WAS THEN AUDITED BY FLIPPING IT, because "which
-  switches could make this document wrong" is a question to measure rather
-  than reason about.  One 300-row cell per switch, each documented, and the
-  dials sort into three groups that are worth telling apart:
-
-    FOLLOWED   read off the ROW, so the live config cannot disagree: the
-               destination, the market model, insurance, reliability, the
-               learning curve, the cost of capital, the surplus flag, the
-               programme search and its N, `model_tank_mass` (via
-               `tank_mass_frac`), `model_eclipse_power` (via
-               `array_oversize_factor`), `model_low_thrust_time` (via
-               `ep_thrust_yr`), `model_launch_windows` (via
-               `launch_window_wait_yr`) and, since 2026-09-18, the
-               PROPELLANT PRICE (via `outbound_prop_cost_usd` over
-               `m_outbound_prop_kg`).  That last one is not a dial at all,
-               which is why it took longest to find: see below.
-    REFUSED    named by the guard rather than approximated: an unknown
-               destination, a power source that is neither solar nor RTG, the
-               fallback delta-v pair, and `model_rig_service_life` off, which
-               stops being a dial and becomes a different programme.
-    CAUGHT     still read from the live config, every one with a compared
-               column that fails loudly if it disagrees: `max_fleet_ships` and
-               `programme_search_steps` (`programme_options_priced`),
-               `concentration_search_steps` (`concentration_ratio`),
-               `demand_elasticity` (`saturation_multiplier`),
-               `surplus_price_fraction`, `model_rig_trip_limit`
-               (`rig_terminal_value_usd`), and every physical scalar.
-
-  ⚠️  `model_rig_trip_limit` is the ONE dial a row cannot settle, and the
-  reason is worth knowing rather than looking for a column that would: wherever
-  the calendar bound binds first, `trips_per_ship` comes out the same either
-  way and `rig_trip_limit_binds` reads False in both.  The two readings differ
-  only in the salvage credit.  Do not "fix" it by trying both and keeping
-  whichever matches.
-
-  ✅  **AND WHICH MISSIONS IT HAS EVER BEEN RUN ON IS A MEASUREMENT NOW,
-  NOT A RITUAL.** `--sweep` streams every Stage 4 output on disk once, keeps
-  the cheapest mission of each distinct ARCHITECTURE, and derives a greedy
-  cover of the axis values between them -- destination, ore state, programme
-  size, return mode, propellant sourcing, power source, rendezvous apsis and
-  electric against chemical. The axes are `row_shape`'s, so they are the ones
-  the renderer branches on rather than a list somebody maintains.
-
-```
-py campaign/worked_calculation.py --sweep           # one mission per architecture
-py campaign/worked_calculation.py --sweep --audit   # and audit every page it renders
-```
-
-  ✅  AND THE PAGE'S OWN BRANCHES ARE MEASURED WITH IT. Every document the
-  sweep builds is rendered under a tracer, and the report names the renderer
-  functions whose lines no swept mission reached. That is the coverage question
-  one level in: `--audit` asks whether ONE page shows everything it computed,
-  and this asks how much of the space of PAGES has ever been rendered at all.
-
-  ⚠️  EVERY STAGE 4 OUTPUT IS CALLED `profitability_catalog.csv`, so a
-  source is keyed by its PATH and labelled by its parent directory. Keying by
-  name merged the live catalog with every `--source` cell into one entry and
-  answered their rows out of the wrong file.
-
-  ⚠️  A BRANCH NOTHING ON DISK CAN REACH IS STILL UNVERIFIED. Three of the
-  renderer's sections belong to terms every archived cell has switched off --
-  insurance, and the `unbounded` and `single_mission` market models -- so no
-  sweep over `cells/` will ever render them. `--source` takes a Stage 4 output
-  built with those terms ON, which is a 400-row cell written into a scratch
-  directory in about a minute, and the sweep scans it ahead of everything else.
-  `--max-sources` caps what the sweep DISCOVERED, never what you named, so
-  `--max-sources 0` sweeps only the named sources and skips the live catalog
-  and every archive:
-
-```
-py campaign/worked_calculation.py --sweep --audit --max-sources 0 \
-    --source <cell-with-insurance>/profitability_catalog.csv \
-    --source <cell-with-unbounded>/profitability_catalog.csv
-```
-
-  ⚠️  BUILD THOSE CELLS WITH `output_dir` REPOINTED AND `input_dir` LEFT
-  ALONE. `build_profitability_catalog` WRITES `<output_dir>/profitability_catalog.csv`
-  as a side effect, so a builder that leaves that field alone replaces the live
-  Stage 4 catalog with its 158-row sample; `input_dir` carries the gigabytes of
-  inputs and redirecting it makes every cell fail to LOAD instead. Reset every
-  field a cell can differ on, in both directions, or the second cell inherits
-  the first one's.
-
-  🚨  EVERY CELL ON DISK WAS RUN AT `max_mining_fraction` 0.05 AND THE LIVE
-  DEFAULT IS 1.0, so a sweep over archived cells wants
-  `--max-mining-fraction 0.05`. Without it the derivation re-derives a haul up
-  to twenty times the one the run took, the launch stack then fails against the
-  vehicle, and the refusal used to blame the concentration ladder. It names the
-  guard now and prints the arithmetic that points at the dial.
-
-  A cap that is too TIGHT still closes a mission, just a smaller one, so
-  `mining_cap_note` names the dial whenever the row's own feed exceeds what
-  this process may dig. One `--max-mining-fraction` covers every source, so a
-  sweep mixing archived and current cells cannot be right for both.
-
-  ⚠️  WHAT THE DERIVATION BORROWS FROM THE MODEL IS DERIVED, NOT TYPED.
-  `BORROWED` is the register, `model_borrows` walks the file's own AST against
-  it, and the footer prints what it finds; `verify_docs.py` check 16 fails on a
-  borrow on no row and on a row matching no borrow. The programme ladder's
-  rungs are borrowed on purpose: every value at every rung is priced here.
-
-  ⚠️  THE PROPELLANT PRICE IS READ OFF THE ROW, from the OUTBOUND leg's cost
-  over its mass, because three live-priced propellants were refetched on
-  2026-09-17 and a Stage 3 table on disk is not the table an archived run
-  read. The table still wins where the two agree, so an unmoved cell stays
-  bit-exact, and the run says so when it substitutes. Never the return leg:
-  propellant made on site is not billed at the propellant's price.
-
-  ⚠️  A REFUSAL AND AN UNCOVERED AXIS VALUE ARE BOTH RESULTS. The guard in
-  `context` declines shapes the cascade does not cover, by name, and finding
-  out which those are is half of what the sweep is for; an axis value that
-  exists on disk and went underived is reported rather than passed over. Both
-  make the run exit 1.
-
-  ✅  COMPLETENESS IS MEASURED SEPARATELY, BY `--audit`, because a clean
-  check says the page is CORRECT and says nothing about whether it is whole:
-  a quantity that is never displayed is never compared either.  It renders
-  the page, pulls every number out of it and asks two questions.  Of every
-  column: does the page show it, at any unit the page is allowed to use?  Of
-  every reference-table constant the derivation READ: the same.  The second
-  question is the one a column audit cannot ask, because a rate is an input
-  and no output column names it -- the rig's throughput, the three processing
-  energies, the electric stage's per-newton and per-kilowatt figures, the
-  alloy's element yields.  Between them they are what makes every displayed
-  number reproducible from the page rather than taken on trust.
-
-  ✅  THE LIST OF RATES IS RECORDED RATHER THAN TYPED.  A list of constants
-  to look for would be a second copy of what the derivation reads; instead
-  every reference-table read is logged as it happens, so a rate added to the
-  cascade joins the audit with no edit here.
-
-  The prose has its own check: a digit reaching `para` or `note` must be on
-  `TYPED_OK` with a reason it cannot rot, and a register row nothing matches is
-  a finding too. It reads the renderer's source, not the page, so it runs as
-  `verify_docs.py` check 14 with no catalog and no run. The audit reports on
-  every run what perturbing every number by a third does to its own matcher, so
-  a check that could not fail would show.
 
 Per cell: `profitability_catalog.csv` is archived gzipped to `cells/` and one
 row is appended to `results.csv`.
