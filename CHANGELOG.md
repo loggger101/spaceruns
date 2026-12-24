@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.2.2 (2026-12-24)
+
+What the review of the run tool left open.
+
+- **Three more warnings stop a result**: minerals Stage 2 has no price for, a
+  Stage 2 table that names no destination, and a Rust call that fell back to
+  Python every time. A test holds each phrase to the model's own source.
+- **A run started with `--cells` wants the same folder when it is started
+  again**, instead of leaving the rest of its archives in the default one.
+- An unreadable state file and a missing file given to `compare` are named, not
+  a traceback. State files reach the disk before they get their names.
+
 ## v0.2.1 (2026-12-24)
 
 economicspace's Stage 4 moves to a package, spacemission, that its

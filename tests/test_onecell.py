@@ -274,6 +274,10 @@ def test_a_failed_child_is_its_code(world):
      "different build"),
     (GOOD_LOG + "WARN  Module 3 catalog is STALE - 2 column(s)\n", "STALE"),
     (GOOD_LOG + "FAIL  DESTINATION MISMATCH - the prices disagree.\n", "MISMATCH"),
+    (GOOD_LOG + "FAIL  3 mineral(s) named by Module 1 but ABSENT in Module 2:\n", "ABSENT"),
+    (GOOD_LOG + "WARN   Module 2 catalog carries no `delivery_destination` column\n",
+     "carries no"),
+    (GOOD_LOG + "WARN   every ratio search call fell back to Python\n", "fell back"),
     ("Rust: on\n", "CELL DONE"),
     (GOOD_LOG.replace("rows 2", "rows 3"), "3"),
 ])

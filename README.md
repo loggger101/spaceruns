@@ -23,7 +23,9 @@ given `--download`.
 ## What it needs
 
 - `py -m pip install -r requirements.txt`, once.
-- A checkout of economicspace with its inputs and its Rust modules installed.
+- A checkout of economicspace with its inputs and its Rust modules installed;
+  [its README](https://github.com/loggger101/economicspace#readme) says how to
+  get both.
   The first of these that is given decides: `--economicspace PATH`, the
   `ECONOMICSPACE_DIR` environment variable, a folder named `economicspace`
   beside this one. A path that is not one stops with its name.
@@ -63,7 +65,8 @@ with no console, so closing the window does not end it. The same command
 starts it again after a restart or a kill: finished cells are skipped, and a
 result that was not archived yet is archived, not run again. If only the driver
 was ended, the cell it had started finishes and is kept by itself; `start`
-refuses until it has, and names the process.
+refuses until it has, and names the process. A run started with `--cells` is
+started again with the same one.
 
 ```
 py runs.py start run15
