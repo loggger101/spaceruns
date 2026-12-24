@@ -1,0 +1,8 @@
+description = "run 14's lunar surface cell again, to prove this tool gives the same rows"
+commit = "f2c596f"
+destinations = ["lunar_surface"]
+cells = ["benef/on"]
+purpose = "results"
+label = "spaceruns-check"
+compare_with = "calc-1.50.0"
+compare = "identical"
