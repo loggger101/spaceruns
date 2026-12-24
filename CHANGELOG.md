@@ -27,7 +27,9 @@ What it was held to:
   then the run killed inside a cell and again while compressing. It went on, or
   resumed, each time; no finished cell ran twice, and its four archives match
   an undisturbed run's row by row.
-- **One full cell of run 14 again**, lunar surface: still running.
+- **One full cell of run 14 again**, lunar surface: all 644,394 rows IDENTICAL
+  over their 153 columns, in 23 minutes beside other work. Its archive was
+  deleted once it had matched; `runs/run14_check/record.json` keeps its sha256.
 
 It has not been run on Linux beyond its tests, nor on the DGX Spark.
 

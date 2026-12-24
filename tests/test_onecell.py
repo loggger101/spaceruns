@@ -47,6 +47,7 @@ class World:
         self.places = Places(str(tmp_path / "model"), str(tmp_path / "in"),
                              str(tmp_path / "cells"), str(tmp_path / "work"))
         monkeypatch.setattr(onecell, "problem", lambda s, p, launched: None)
+        monkeypatch.setattr(onecell, "changed", lambda s, p, launched: None)
         monkeypatch.setattr(onecell, "calc_version", lambda model: "1.50.0")
         self.child()
 
@@ -313,3 +314,28 @@ def test_the_digests_are_the_archives(world):
     """The digest in the state is the archive's on disk."""
     assert world.run() == 0
     assert world.state["gz_sha256"] == digest(str(world.archive))
+
+
+def test_code_edited_while_the_cell_ran(world):
+    """The workers read the model from disk after the parent has: not kept."""
+    world.patch.setattr(onecell, "changed", lambda s, p, launched: (
+        "the model's files are not 0b099a3's: modules/calc.py" if world.ran else None))
+    assert world.run() == 4
+    assert "while it ran" in world.state["stopped"] and "calc.py" in world.state["stopped"]
+    assert not world.archive.exists() and "rc" not in world.state
+    world.patch.setattr(onecell, "changed", lambda s, p, launched: None)
+    assert world.run() == 0 and len(world.ran) == 2
+
+
+def test_an_error_nobody_expected_is_the_reason(world):
+    """A full disk is written down like any other stop, and the result is kept."""
+    def full(*_args):
+        """No room for the archive."""
+        raise OSError(28, "No space left on device")
+    real = onecell.store
+    world.patch.setattr(onecell, "store", full)
+    assert world.run() == 5
+    assert "No space left" in world.state["stopped"] and world.ledger == [(NAME, "5")]
+    world.patch.setattr(onecell, "store", real)
+    assert world.run() == 0 and len(world.ran) == 1     # archived, not run again
+    assert "stopped" not in world.state

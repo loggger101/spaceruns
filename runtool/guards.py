@@ -105,9 +105,13 @@ def binary_digest(name):
 
 
 def free_gb(path):
-    """Free space on the drive holding `path`, which need not exist yet."""
+    """Free space on the drive holding `path`, which need not exist yet; None
+    where the drive itself is not there."""
     while not os.path.exists(path):
-        path = os.path.dirname(path)
+        above = os.path.dirname(path)
+        if above == path:
+            return None
+        path = above
     return shutil.disk_usage(path).free / 1e9
 
 
@@ -121,14 +125,35 @@ def _inputs(places):
     return sorted(p.replace(os.sep, "/") for p in out)
 
 
+def _catalog_manifest(places):
+    """Stage 1's note beside the catalog; {} where there is none."""
+    path = os.path.join(places.inputs, "catalog_manifest.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _model(places, catalog_sha):
+    """The releases a record names.  The catalog's only when the file has the
+    bytes of that release: a cut-down one came from it and is not it."""
+    beside = _catalog_manifest(places)
+    whole = beside.get("catalog_csv", {}).get("sha256") == catalog_sha
+    return {"master_version": master_version(places.model),
+            "pins": {"catalog_release": beside.get("release_tag") if whole else None,
+                     "price_release": price_release(places.model), **pins(places.model)}}
+
+
 def snapshot(settings, places):
     """What a run is measuring with, taken at its first launch."""
+    inputs = {p: _digest(os.path.join(places.inputs, *p.split("/")))
+              for p in _inputs(places)}
     return {
+        "model": _model(places, inputs["asteroid_catalog.csv"]),
         "run_toml": settings.digest,
         "packages": {n: installed(n)[0] for n in (*pins(places.model), "numpy", "pandas")},
         "binaries": {n: binary_digest(n) for n in BINARIES},
-        "inputs": {p: _digest(os.path.join(places.inputs, *p.split("/")))
-                   for p in _inputs(places)}}
+        "inputs": inputs}
 
 
 def _git(model, *args):
@@ -161,6 +186,10 @@ def _missing(settings, places):
                  os.path.join(base, "manifest.json")):
         if not os.path.exists(path):
             return "%s is not there" % path
+    have, pin = _catalog_manifest(places).get("release_tag"), catalog_release(places.model)
+    if have not in (None, pin):
+        return ("the catalog in %s is %s, and this checkout pins %s; its Stage 1 "
+                "installs that one" % (places.inputs, have, pin))
     with open(os.path.join(base, "manifest.json"), encoding="utf-8") as fh:
         priced = {entry.get("destination") for entry in json.load(fh)["files"].values()}
     without = [d for d in settings.destinations if d not in priced]
@@ -169,6 +198,17 @@ def _missing(settings, places):
     for name in BINARIES:
         if binary_digest(name) is None:
             return "%s is not installed; a run uses Rust" % name
+    return None
+
+
+def _no_room(places):
+    """Which of the two folders a cell writes to could not hold it, or None."""
+    for path in (places.work, places.cells):
+        free = free_gb(path)
+        if free is None:
+            return "%s is on a drive that is not there" % path
+        if free < MIN_FREE_GB:
+            return "%.1f GB free at %s, and a cell needs %.0f" % (free, path, MIN_FREE_GB)
     return None
 
 
@@ -185,15 +225,16 @@ def _moved(launched, now):
     return None
 
 
+def changed(settings, places, launched):
+    """What a cell runs that is not what this run measures, or None.  Asked
+    before a cell and again after it: the workers read the model from disk
+    long after the parent has."""
+    return (pin_problem(places.model) or _code_problem(settings, places)
+            or (launched and _moved(launched, snapshot(settings, places))) or None)
+
+
 def problem(settings, places, launched):
     """The first reason a cell of this run must not start, or None."""
-    for path in (places.work, places.cells):
-        if free_gb(path) < MIN_FREE_GB:
-            low = "%.1f GB free at %s, and a cell needs %.0f" % (
-                free_gb(path), path, MIN_FREE_GB)
-            break
-    else:
-        low = None
     return (pin_problem(places.model) or _code_problem(settings, places)
-            or _missing(settings, places) or low
-            or (launched and _moved(launched, snapshot(settings, places))) or None)
+            or _missing(settings, places) or _no_room(places)
+            or changed(settings, places, launched))

@@ -4,6 +4,7 @@ import gzip
 import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -46,9 +47,11 @@ class Desk:
                             lambda target, log, **k: self.started.append(
                                 (os.path.basename(target), dict(os.environ))) or 4321)
         monkeypatch.setattr(runs, "going", lambda: None)
+        monkeypatch.setattr(runs, "left_behind", lambda: None)
         monkeypatch.setattr(runs, "problem", lambda s, p, launched: None)
         monkeypatch.setattr(runs, "snapshot", lambda s, p: {
-            "run_toml": s.digest, "packages": {}, "binaries": {}, "inputs": {}})
+            "run_toml": s.digest, "packages": {}, "binaries": {}, "inputs": {},
+            "model": {"master_version": "1.102.0", "pins": {"spacecost": "v0.24.0"}}})
         monkeypatch.setattr(runs, "run_cell", self.smoke)
         # `start` sets these for the driver it leaves.  Setting each first makes
         # monkeypatch put back an unset one, which `delenv` alone does not.
@@ -285,17 +288,19 @@ def test_status_of_a_running_cell(desk, capsys):
 
 def test_record(desk, capsys):
     """`record` refuses an unfinished run, then writes the pins and the note."""
-    (desk.work / "run15").mkdir(parents=True)
-    (desk.work / "run15" / "launch.json").write_text(json.dumps(
-        {"at": "2026-12-24 00:00:00", "packages": {}, "binaries": {}, "inputs": {}}))
+    assert desk.say("start", "run15") == 0
+    capsys.readouterr()
     desk.finish(GEO)
     assert desk.say("record", "run15") == 1
     assert LEO in capsys.readouterr().out
     desk.finish(LEO)
+    # A release pulled between finishing and recording is not what ran.
+    (desk.model / "master.py").write_text('MASTER_VERSION = "9.9.9"\n')
+    (desk.model / "requirements.txt").write_text(
+        "spacecost @ git+https://github.com/x/spacecost@v9.9.9\n")
     assert desk.say("record", "run15") == 0
     record = json.loads((desk.here / "runs" / "run15" / "record.json").read_text())
-    assert record["pins"] == {"catalog_release": "data-1", "price_release": "prices-1",
-                              "spacecost": "v0.24.0"}
+    assert record["pins"] == {"spacecost": "v0.24.0"}
     assert record["master_version"] == "1.102.0"
     assert "| `%s` |" % GEO in capsys.readouterr().out
 
@@ -321,3 +326,61 @@ def test_the_other_run_is_named_from_its_process():
     """Asking about a process that is not a run is safe."""
     assert runs.name_of(os.getpid()) is None or isinstance(runs.name_of(os.getpid()), str)
     assert guards.free_gb(os.getcwd()) > 0
+
+
+def test_a_cell_whose_driver_is_gone_is_not_run_twice(desk, capsys):
+    """Ending only the driver leaves the cell going; a second one would share
+    its folders."""
+    desk.patch.setattr(runs, "left_behind", lambda: ("run15", 77))
+    assert desk.say("start", "run15") == 1
+    assert "77" in capsys.readouterr().out
+    assert desk.started == [] and desk.smoked == []
+    (desk.work / "run15" / "state").mkdir(parents=True)
+    (desk.work / "run15" / "state" / (GEO + ".json")).write_text(
+        '{"started": "2026-12-24 01:00:00"}')
+    assert desk.say("status", "run15") == 0
+    said = capsys.readouterr().out
+    assert "77" in said and "running since 2026-12-24 01:00:00" in said
+    assert "not running" not in said
+
+
+@pytest.mark.parametrize("script,words,found", [
+    ("modelcell.py", ["{}"], True), ("runs.py", ["cell", "run15", GEO], True),
+    ("runs.py", ["status", "run15"], False)])
+def test_left_behind_finds_a_cell_by_its_process(tmp_path, script, words, found):
+    """The model and the job around it, and not another command."""
+    path = tmp_path / script
+    path.write_text("import sys\nprint('up', flush=True)\nsys.stdin.read()\n")
+    child = subprocess.Popen([sys.executable, str(path), *words], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, env=dict(os.environ, SPACERUNS_RUN="run15"))
+    try:
+        assert child.stdout.readline().strip() == b"up"
+        pids = {pid for _run, pid in runs.cells_running()}
+        assert (child.pid in pids) == found
+        assert not found or ("run15", child.pid) in list(runs.cells_running())
+    finally:
+        child.communicate()
+
+
+def test_the_state_says_what_is_done_not_the_ledger(desk, monkeypatch):
+    """A cell the ledger calls done and its state does not is run."""
+    desk.finish(GEO)
+    desk.finish(LEO)
+    desk.finish(LEO, 3, stopped="appeared while this cell ran")
+    import quietqueue.runner
+    ran = []
+    monkeypatch.setattr(quietqueue.runner.subprocess, "call",
+                        lambda command, cwd=None: ran.append(command) or 0)
+    monkeypatch.setenv("SPACERUNS_RUN", "run15")
+    monkeypatch.setenv("SPACERUNS_WORK", str(desk.work))
+    assert runs.drive(watch=False) == 0
+    assert [c[-1] for c in ran] == [LEO]
+
+
+def test_status_says_when_a_result_is_not_identical(desk, capsys):
+    """`done` alone would read as proved."""
+    desk.finish(GEO, compare={"verdict": "DIFFER", "rows_differ": 3}, compared_with="x.csv.gz")
+    desk.finish(LEO, compare={"verdict": "IDENTICAL"}, compared_with="y.csv.gz")
+    assert desk.say("status", "run15") == 0
+    geo, leo = capsys.readouterr().out.splitlines()[1:]
+    assert "DIFFER" in geo and "x.csv.gz" in geo and "IDENTICAL" in leo

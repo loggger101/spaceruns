@@ -1,5 +1,6 @@
 """Everything that must still be true before a cell, on a made-up checkout."""
 import dataclasses
+import hashlib
 import json
 import os
 import subprocess
@@ -8,7 +9,8 @@ import sys
 import pytest
 
 from runtool import guards
-from runtool.guards import calc_version, pin_problem, pins, price_release, problem, snapshot
+from runtool.guards import (calc_version, changed, pin_problem, pins, price_release,
+                            problem, snapshot)
 from runtool.places import Places
 from runtool.settings import Settings
 
@@ -34,11 +36,13 @@ def put(path, content):
 def world(tmp_path, monkeypatch):
     """(settings, places, model folder): a checkout, its inputs, and the packages."""
     model, inputs = tmp_path / "economicspace", tmp_path / "in"
-    put(model / "master.py", "import modules.calc\n")
+    put(model / "master.py", "MASTER_VERSION = \"1.102.0\"\n")
     put(model / "modules" / "calc.py",
         "class CalcConfig:\n    # why\n    pipeline_version: str = \"1.50.0\"\n")
     put(model / "modules" / "mineral_value.py",
         "class MineralValueConfig:\n    price_release: str = \"prices-1\"\n")
+    put(model / "modules" / "catalog.py",
+        "class CatalogConfig:\n    catalog_release: str = \"data-1\"\n")
     put(model / "run_pipeline.py", "")
     put(model / "README.md", "one\n")
     put(model / ".gitignore", "__pycache__/\n")
@@ -251,3 +255,67 @@ def test_the_real_packages_can_be_asked():
     assert version == pytest.__version__ and tag is None
     assert guards.installed("no-such-package") == (None, None)
     assert guards.binary_digest("no_such_module") is None
+
+
+def manifest(places, tag, sha=None):
+    """Stage 1's note of which release the catalog came from."""
+    path = os.path.join(places.inputs, "asteroid_catalog.csv")
+    with open(path, "rb") as fh:
+        sha = sha or hashlib.sha256(fh.read()).hexdigest()
+    with open(os.path.join(places.inputs, "catalog_manifest.json"), "w") as fh:
+        json.dump({"release_tag": tag, "catalog_csv": {"sha256": sha}}, fh)
+
+
+def test_a_catalog_of_another_release(world):
+    """A repin without Stage 1 leaves the old catalog, which every stamp accepts."""
+    s, p, _model = world
+    manifest(p, "data-0")
+    said = problem(s, p, None)
+    assert "data-0" in said and "data-1" in said
+    manifest(p, "data-1")
+    assert problem(s, p, None) is None
+
+
+def test_the_snapshot_names_the_release_only_of_its_own_bytes(world):
+    """A cut-down catalog runs, and is not recorded as the release it came from."""
+    s, p, _model = world
+    manifest(p, "data-1")
+    said = snapshot(s, p)["model"]
+    assert said["master_version"] == "1.102.0"
+    assert said["pins"] == {"catalog_release": "data-1", "price_release": "prices-1",
+                            "spacecost": "v0.24.0", "spacevalue": "v0.9.2"}
+    manifest(p, "data-1", sha="0" * 64)
+    assert problem(s, p, None) is None
+    assert snapshot(s, p)["model"]["pins"]["catalog_release"] is None
+
+
+def test_a_later_docs_release_is_not_a_change(world):
+    """What the run is described by is noted, not held: only its code is."""
+    s, p, model = world
+    launched = snapshot(s, p)
+    launched["model"]["master_version"] = "1.0.0"
+    assert problem(s, p, launched) is None and changed(s, p, launched) is None
+
+
+def test_changed_does_not_ask_about_the_disk(world, monkeypatch):
+    """After a cell: the code, the packages and the inputs, not the free space."""
+    s, p, model = world
+    launched = snapshot(s, p)
+    monkeypatch.setattr(guards, "free_gb", lambda path: 0.1)
+    assert changed(s, p, launched) is None and changed(s, p, None) is None
+    put(model / "modules" / "calc.py", "x = 1\n")
+    assert "modules/calc.py" in changed(s, p, launched)
+
+
+def test_a_drive_that_is_not_there(world, monkeypatch):
+    """Named, and not looked for forever."""
+    s, p, _model = world
+    monkeypatch.undo()
+    monkeypatch.setattr(guards.os.path, "exists", lambda path: False)
+    assert guards.free_gb(os.path.join("Q:" + os.sep, "archives")) is None
+    monkeypatch.undo()
+    monkeypatch.setattr(guards, "installed", lambda name: TAGS.get(name, (None, None)))
+    monkeypatch.setattr(guards, "binary_digest", lambda name: name + "-digest")
+    monkeypatch.setattr(guards, "free_gb", lambda path: None if path == p.cells else 100.0)
+    said = problem(s, p, None)
+    assert p.cells in said and "drive" in said

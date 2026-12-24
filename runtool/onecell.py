@@ -2,7 +2,7 @@
 and write down what happened.
 
 Exit codes: 0 done, 3 a check stopped it, 4 its result or its comparison
-cannot be trusted, and otherwise the model's own.
+cannot be trusted, 5 this tool failed, and otherwise the model's own.
 """
 import csv
 import gzip
@@ -13,14 +13,15 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 
 from .archive import ArchiveDamaged, ArchiveTaken, digest, patiently, store
 from .compare import CompareError, identical, paired, summary
-from .guards import calc_version, problem
+from .guards import calc_version, changed, problem
 from .places import online_only
 from .settings import archive_name, cell_name, reference_name
 
-DONE, STOPPED, NOT_TRUSTED = 0, 3, 4
+DONE, STOPPED, NOT_TRUSTED, FAILED = 0, 3, 4, 5
 CHILD = [sys.executable, "-u",
          os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelcell.py")]
 RESULT = "profitability_catalog.csv"
@@ -203,6 +204,7 @@ def _model(settings, places, cell, folders, state, save, rows):
     result, log = os.path.join(out, RESULT), os.path.join(folders.logs, name + ".log")
     if state.get("rc") == 0 and os.path.exists(result):
         state.pop("stopped", None)      # killed between running and archiving
+        save()
         return result
     before = {k: v for k, v in state.items() if k != "attempts"}
     attempts = state.get("attempts", []) + ([before] if before else [])
@@ -224,6 +226,9 @@ def _model(settings, places, cell, folders, state, save, rows):
         state.update(finished=now(), rc=code, **measured)
         raise _Stop(code, "the model stopped with %d; see %s" % (code, log))
     why = doubt(log, name, result)
+    moved = not why and changed(settings, places, read_json(folders.launch))
+    if moved:
+        why = "something changed while it ran: %s" % moved
     if why:
         state.update(finished=now(), **measured)
         raise _Stop(NOT_TRUSTED, why)
@@ -288,6 +293,9 @@ def run_cell(settings, places, cell, rows=0):
     except _Stop as stop:
         code, state["stopped"] = stop.code, str(stop)
         print("%s stopped: %s" % (cell_name(cell), stop), flush=True)
+    except Exception as exc:  # noqa: BLE001 - `status` is where the reason is looked for
+        traceback.print_exc()
+        code, state["stopped"] = FAILED, "%s: %s" % (type(exc).__name__, exc)
     save()
     if folders.ledger:
         new = not os.path.exists(folders.ledger)

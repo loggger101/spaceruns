@@ -61,7 +61,9 @@ py runs.py smoke run15       # the first cell on 200 rows, into scratch
 **3. Start it.** `start` checks and smokes first, then leaves the run going
 with no console, so closing the window does not end it. The same command
 starts it again after a restart or a kill: finished cells are skipped, and a
-result that was not archived yet is archived, not run again.
+result that was not archived yet is archived, not run again. If only the driver
+was ended, the cell it had started finishes and is kept by itself; `start`
+refuses until it has, and names the process.
 
 ```
 py runs.py start run15
@@ -69,7 +71,9 @@ py runs.py status run15
 ```
 
 **4. Record it.** Writes `runs/run15/record.json`, and prints the table for
-economicspace's release note. An unfinished run is refused.
+economicspace's release note. An unfinished run is refused. The commit, the
+versions and the pins in it are the ones the run was started with, whatever the
+checkout has moved to since; a `run.toml` edited since is refused.
 
 ```
 py runs.py record run15
@@ -87,14 +91,17 @@ Before every cell, not only the first:
   Later commits that touch only documents are fine;
 - the inputs, the packages, both Rust modules and `run.toml` are what they
   were when the run started;
+- the catalog is the release the checkout pins, by the manifest Stage 1 leaves
+  beside it. A catalog cut down from it runs, and its record names no release;
 - the archive's name is free, or the archive is this run's own;
 - 8 GB is free where it writes.
 
-After it, the log must say Rust was on, give the row count the file has, and
-hold none of the warnings Stage 4 prints about inputs it goes on to use
-anyway. The archive is read back before it gets its name, and an existing one
-is never replaced. A cell that fails any of this stops, `status` says why, and
-the next cell is tried.
+After it, the code, the packages and the inputs are asked about again, because
+the model's workers read them while it runs. The log must say Rust was on, give
+the row count the file has, and hold none of the warnings Stage 4 prints about
+inputs it goes on to use anyway. The archive is read back before it gets its
+name, and an existing one is never replaced. A cell that fails any of this
+stops, `status` says why, and the next cell is tried.
 
 Use `purpose = "timing"` when the wall clock is the point. It runs at normal
 priority and measures the cores in use and any time asleep. Any other run is

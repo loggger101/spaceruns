@@ -18,9 +18,13 @@ def finished(state):
         and "stopped" not in state
 
 
-def make_record(settings, launched, states, model):
+def make_record(settings, launched, states):
     """`record.json`'s content: run 12's keys, which economicspace's
-    `verify_docs.py` check 9 reads, with each cell's comparison beside it."""
+    `verify_docs.py` check 9 reads, with each cell's comparison beside it.
+    What ran is taken from the launch, never from the checkout as it is now."""
+    if launched["run_toml"] != settings.digest:
+        raise RecordError("run.toml was edited after this run started, so it no longer "
+                          "says what ran; git has the one that does")
     names = [cell_name(c) for c in settings.queue()]
     left = [n for n in names if not finished(states.get(n))]
     if left:
@@ -39,10 +43,10 @@ def make_record(settings, launched, states, model):
     counts = {states[n].get("catalog_rows") for n in names}
     return {"campaign": settings.description, "run": settings.name,
             "purpose": settings.purpose, "commit": settings.commit,
-            "master_version": model["master_version"], "mode": "rust",
+            "master_version": launched["model"]["master_version"], "mode": "rust",
             "workers": settings.workers,
             "catalog_rows_evaluated": counts.pop() if len(counts) == 1 else None,
-            "pins": model["pins"], "packages": launched["packages"],
+            "pins": launched["model"]["pins"], "packages": launched["packages"],
             "binaries": launched["binaries"], "inputs": launched["inputs"],
             "launched": launched["at"],
             "finished": max(d["finished"] for d in done), "done": done}

@@ -38,17 +38,17 @@ def states(wall=100.5):
 
 LAUNCHED = {"at": "2026-12-24 00:59:00", "binaries": {"es_core": "e"},
             "packages": {"pandas": "2.3.3"}, "inputs": {"asteroid_catalog.csv": "c"},
-            "run_toml": "d"}
-MODEL = {"master_version": "1.102.0", "pins": {"spacecost": "v0.24.0"}}
+            "run_toml": "d",
+            "model": {"master_version": "1.102.0", "pins": {"spacecost": "v0.24.0"}}}
 
 
 def test_the_record():
     """The run, its pins and each cell, in the order they ran."""
-    r = make_record(settings(), LAUNCHED, states(), MODEL)
+    r = make_record(settings(), LAUNCHED, states())
     assert (r["campaign"], r["commit"], r["mode"], r["workers"], r["master_version"]) == (
         "after the change", "0b099a3", "rust", 12, "1.102.0")
     assert (r["launched"], r["finished"]) == ("2026-12-24 00:59:00", "2026-12-24 02:00:00")
-    assert r["catalog_rows_evaluated"] == 1596882 and r["pins"] == MODEL["pins"]
+    assert r["catalog_rows_evaluated"] == 1596882 and r["pins"] == {"spacecost": "v0.24.0"}
     assert r["binaries"] == {"es_core": "e"}
     assert [d["cell"] for d in r["done"]] == [cell_name(Cell(*q)) for q in QUEUE]
     first = r["done"][0]
@@ -61,8 +61,15 @@ def test_record_refuses_an_unfinished_run(change):
     got = states()
     got["cislunar__raw__search-on"].update(change)
     with pytest.raises(RecordError) as e:
-        make_record(settings(), LAUNCHED, got, MODEL)
+        make_record(settings(), LAUNCHED, got)
     assert "cislunar__raw__search-on" in str(e.value)
+
+
+def test_record_refuses_settings_edited_since():
+    """The commit and the workers it would write are not the run's any more."""
+    with pytest.raises(RecordError) as e:
+        make_record(settings(digest="other", workers=3), LAUNCHED, states())
+    assert "run.toml" in str(e.value)
 
 
 def test_a_cell_never_started_is_unfinished():
@@ -70,19 +77,19 @@ def test_a_cell_never_started_is_unfinished():
     got = states()
     del got["cislunar__benef__search-on"]
     with pytest.raises(RecordError) as e:
-        make_record(settings(), LAUNCHED, got, MODEL)
+        make_record(settings(), LAUNCHED, got)
     assert "cislunar__benef__search-on" in str(e.value)
 
 
 def test_record_holds_no_local_path():
     """Nothing in it says whose computer it ran on."""
-    text = json.dumps(make_record(settings(), LAUNCHED, states(), MODEL))
+    text = json.dumps(make_record(settings(), LAUNCHED, states()))
     assert "Users" not in text and ":\\" not in text and "es_work" not in text
 
 
 def test_the_release_note_is_a_table():
     """A row for each cell and a total."""
-    note = release_note(make_record(settings(), LAUNCHED, states(), MODEL))
+    note = release_note(make_record(settings(), LAUNCHED, states()))
     assert note.count("| `cislunar__") == 4 and "| **total** |" in note
 
 
@@ -93,7 +100,7 @@ def test_an_identical_run_says_so_for_each_cell():
         state["compare"] = {"verdict": "IDENTICAL", "rows": 5, "rows_differ": 0,
                             "extra_rows": 0, "header_equal": True, "shared_columns": 6,
                             "columns_differ": {}}
-    note = release_note(make_record(settings(compare="identical"), LAUNCHED, got, MODEL))
+    note = release_note(make_record(settings(compare="identical"), LAUNCHED, got))
     assert note.count("IDENTICAL") == 4
 
 
@@ -102,7 +109,7 @@ def test_a_run_compared_with_nothing_still_has_a_note():
     got = states()
     for state in got.values():
         del state["compare"], state["compared_with"]
-    note = release_note(make_record(settings(compare_with=""), LAUNCHED, got, MODEL))
+    note = release_note(make_record(settings(compare_with=""), LAUNCHED, got))
     assert note.count("| `cislunar__") == 4 and "A1" in note
 
 
@@ -121,13 +128,13 @@ def check_9(folder):
 def test_check_9_reads_a_timing_record(tmp_path):
     """economicspace's runtime check can read this record."""
     (tmp_path / "run15.progress.json").write_text(
-        json.dumps(make_record(settings(), LAUNCHED, states(), MODEL)), encoding="utf-8")
+        json.dumps(make_record(settings(), LAUNCHED, states())), encoding="utf-8")
     assert check_9(tmp_path) == {(b, s): 100.5 for b in (True, False) for s in (True, False)}
 
 
 def test_check_9_ignores_a_results_record(tmp_path):
     """And takes no time from one that measured none."""
     (tmp_path / "run15.progress.json").write_text(
-        json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None), MODEL)),
+        json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None))),
         encoding="utf-8")
     assert check_9(tmp_path) == {}

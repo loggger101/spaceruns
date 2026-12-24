@@ -22,8 +22,7 @@ import threading
 from quietqueue import Job, already_running, run_queue, supervise
 
 from runtool.compare import CompareError, identical, paired
-from runtool.guards import (catalog_release, calc_version, master_version, pins,
-                            price_release, problem, snapshot)
+from runtool.guards import calc_version, problem, snapshot
 from runtool.onecell import Folders, now, read_json, run_cell, write_json
 from runtool.places import find_places, online_only
 from runtool.record import RecordError, finished, make_record, release_note
@@ -48,6 +47,22 @@ def going():
     """(run, pid) of the driver that is running, or None."""
     pid = already_running(DRIVER, self_names=("runs.py",))
     return (name_of(pid) or "a run", pid) if pid else None
+
+
+def cells_running():
+    """(run, pid) of every process that is a cell: the model, or the job around it."""
+    import psutil
+    for proc in psutil.process_iter(["cmdline"]):
+        words = [os.path.basename(w) for w in proc.info["cmdline"] or ()]
+        job = "runs.py" in words and words[words.index("runs.py") + 1:][:1] == ["cell"]
+        if job or "modelcell.py" in words:
+            yield name_of(proc.pid) or "a run", proc.pid
+
+
+def left_behind():
+    """(run, pid) of a cell still going, or None.  Ending only the driver leaves
+    one, and a second copy would write into the same folders."""
+    return next(cells_running(), None)
 
 
 def _settings(name):
@@ -135,6 +150,12 @@ def start(settings, places):
     if busy:
         print("%s is running, as pid %d; nothing started" % busy)
         return 1
+    alone = left_behind()
+    if alone:
+        print("%s has a cell going, as pid %d, without its driver; nothing started. It "
+              "finishes and is kept by itself: start again when `status` says it is done"
+              % alone)
+        return 1
     folders = Folders(settings, places)
     if all(finished(s) for s in _states(settings, folders).values()):
         print("%s is finished; `record` writes it down" % settings.name)
@@ -174,6 +195,7 @@ def drive(watch=True):
                               download=bool(os.environ.get("SPACERUNS_DOWNLOAD")))
     settings = _settings(os.environ["SPACERUNS_RUN"])
     folders = Folders(settings, find_places(args, os.environ, HERE))
+    states = _states(settings, folders)
     if watch:
         from quietqueue.memwatch import watch as sample
         os.makedirs(folders.logs, exist_ok=True)
@@ -182,8 +204,9 @@ def drive(watch=True):
     jobs = [Job(cell_name(c), c.destination, c,
                 [_quiet_python(), os.path.join(HERE, "runs.py"), "cell", settings.name,
                  cell_name(c)])
-            for c in settings.queue()]
-    return run_queue(jobs, folders.ledger, key="cell", cwd=HERE, argv=[], unit="cell",
+            for c in settings.queue() if not finished(states[cell_name(c)])]
+    # No ledger: the states decide what is done, and two answers can disagree.
+    return run_queue(jobs, "", key="cell", cwd=HERE, argv=[], unit="cell",
                      group_noun="destinations")
 
 
@@ -191,13 +214,19 @@ def status(settings, places):
     """Print where each cell is."""
     folders = Folders(settings, places)
     states, codes, busy = _states(settings, folders), _ledger(folders), going()
-    here = busy and busy[0] == settings.name
+    alone = None if busy else left_behind()
+    here = (busy or alone or [None])[0] == settings.name
+    going_on = "not running"
+    if here:
+        going_on = ("running, as pid %d" % busy[1] if busy else
+                    "no driver, and one cell going, as pid %d" % alone[1])
     print("%s: %d of %d cells finished; %s" % (
-        settings.name, sum(map(finished, states.values())), len(states),
-        "running, as pid %d" % busy[1] if here else "not running"))
+        settings.name, sum(map(finished, states.values())), len(states), going_on))
     for name, state in states.items():
         if finished(state):
-            said = "done %s" % state["finished"]
+            verdict = (state.get("compare") or {}).get("verdict")
+            said = "done %s" % state["finished"] + (
+                ", %s with %s" % (verdict, state["compared_with"]) if verdict else "")
         elif state.get("stopped"):
             said = "stopped, %s: %s" % (codes.get(name, "?"), state["stopped"])
         elif state.get("started"):
@@ -212,12 +241,11 @@ def status(settings, places):
 def record(settings, places):
     """Write record.json and print the release note's table; the exit code."""
     folders = Folders(settings, places)
-    model = {"master_version": master_version(places.model),
-             "pins": {"catalog_release": catalog_release(places.model),
-                      "price_release": price_release(places.model), **pins(places.model)}}
     try:
-        got = make_record(settings, read_json(folders.launch, {}),
-                          _states(settings, folders), model)
+        launched = read_json(folders.launch)
+        if not launched:
+            raise RecordError("%s was never started" % settings.name)
+        got = make_record(settings, launched, _states(settings, folders))
     except RecordError as exc:
         print(exc)
         return 1
