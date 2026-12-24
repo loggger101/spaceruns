@@ -14,7 +14,8 @@ jobs:
   # The checkout beside this one is read, never imported, so only this
   # repository's own packages are installed: the tests hold the names the run
   # tool reads to economicspace's list, and its records to that list's reader.
-  # No cell runs here; that needs the catalog.
+  # The one more is the engine that checkout pins, if it pins one: the model's
+  # version is read from its files.  No cell runs here; that needs the catalog.
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -34,7 +35,11 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install
-        run: python -m pip install -r spaceruns/requirements.txt -r economicspace/requirements-verify.txt pytest
+        shell: bash
+        run: |
+          python -m pip install -r spaceruns/requirements.txt -r economicspace/requirements-verify.txt pytest
+          grep '^spacemission' economicspace/requirements.txt > engine.txt || true
+          if [ -s engine.txt ]; then python -m pip install --no-deps -r engine.txt; fi
       - name: Test
         working-directory: spaceruns
         run: python -m pytest -q
