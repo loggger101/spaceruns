@@ -75,8 +75,9 @@ def check(settings, places):
     states, version = _states(settings, folders), calc_version(places.model)
     left = [c for c in settings.queue() if not finished(states[cell_name(c)])]
     print("%s: %s" % (settings.name, settings.description))
-    print("  %d cells, %d finished; calc %s; model %s"
-          % (len(states), len(states) - len(left), version, places.model))
+    print("  %d cell%s, %d finished; calc %s; model %s"
+          % (len(states), "" if len(states) == 1 else "s", len(states) - len(left),
+             version, places.model))
     bad, away = [], []
     for cell in left:
         name = archive_name(cell, version, settings.label)

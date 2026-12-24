@@ -120,6 +120,14 @@ def test_check_runs_nothing(desk, capsys):
     assert said.isascii()
 
 
+def test_a_run_of_one_cell_is_one_cell(desk, capsys):
+    """Not `1 cells`."""
+    path = desk.here / "runs" / "run15" / "run.toml"
+    path.write_text(path.read_text().replace('"geo", "leo"', '"geo"'))
+    assert desk.say("check", "run15") == 0
+    assert " 1 cell, 0 finished" in capsys.readouterr().out
+
+
 def test_check_exits_1_on_a_problem(desk, capsys):
     """What a guard says is printed, and the code is 1."""
     desk.patch.setattr(runs, "problem", lambda s, p, launched: "pandas moved")
