@@ -20,5 +20,5 @@ moved since, so they do not run as they stand; `runs.py` replaces them.
 | `run14_layout` | the default cell at eight destinations after calc 1.50.0 |
 
 Runs 1 and 2 left no script. What each run found is in economicspace's
-[`versions.md`](https://github.com/loggger101/economicspace/blob/main/versions.md),
+[`versions.md`](https://github.com/loggger101/economicspace/blob/notes-v1.105.0/versions.md),
 and its machine-readable record, where there is one, in [`../logs/`](../logs/).
