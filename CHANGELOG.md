@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.2.0 (2026-12-24)
+
+`runs.py` starts, checks, resumes, compares and records a full run, which until
+now took a folder of scripts written for each one.
+
+- **The commands**: `check`, `smoke`, `start`, `status`, `record`, `compare`.
+  README.md has a run from first file to release note.
+- **The model is read by name** in one file, `runtool/modelcell.py`, and the
+  names are on economicspace's own list, `RUNS_READS`. Each side's tests fail
+  if the other moves.
+- **`history/archives.py`** takes `online_only` from the tool instead of
+  holding a second copy.
+
+What it was held to:
+
+- **A cell is the cell `run_pipeline.py` gives**: four cislunar cells on a
+  small catalog, the same bytes both ways.
+- **The paired comparison** gives run 14's own records again: eight
+  destinations, 27 fields each, from the sixteen archives.
+- **Nine faults planted one at a time** each stopped the cell, named their
+  cause and left no archive: an edited model file, a changed input, another
+  package version, Python in place of Rust, too little disk, a name in use, a
+  damaged archive, an online-only comparison, a work folder inside OneDrive.
+- **One run, three interruptions**: the console window that started it closed,
+  then the run killed inside a cell and again while compressing. It went on, or
+  resumed, each time; no finished cell ran twice, and its four archives match
+  an undisturbed run's row by row.
+- **One full cell of run 14 again**, lunar surface: still running.
+
+It has not been run on Linux beyond its tests, nor on the DGX Spark.
+
 ## v0.1.0 (2026-12-24)
 
 The records of economicspace's full Stage 4 runs, split out of its `campaign/`
