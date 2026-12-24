@@ -4,7 +4,7 @@
 > run in Rust, 2026-11/12) ran under its own driver, not `run_queue.py`, so it
 > has no rows in `results.csv`; its record is
 > [`logs/run10_2x2_calc-1.48.0.progress.json`](logs/run10_2x2_calc-1.48.0.progress.json)
-> and its notes are [master v1.88.0](../versions.md#master-v1880). This file and
+> and its notes are [master v1.88.0](https://github.com/loggger101/economicspace/blob/main/versions.md#master-v1880). This file and
 > `results.csv` stay this campaign's own: the ledger is a single-release artifact.
 
 The **28-cell** full-matrix campaign finished on 2026-09-13: seven destinations
@@ -31,7 +31,7 @@ abandoned, and mission reliability, the learning curve and the cost of capital
 are all off. To reproduce a cell below, set `sell_surplus_at_discount` False,
 `model_reliability` True, `model_learning_curve` True and
 `apply_wacc_compounding` True. ⚠️  Do not scale these cells by a single ratio;
-the decomposition is in [calc v1.22.0](../versions.md#calc-v1220), and one of
+the decomposition is in [calc v1.22.0](https://github.com/loggger101/economicspace/blob/main/versions.md#calc-v1220), and one of
 the four runs the other way. Every figure here remains a correct measurement of
 the code it names, which is why it is kept.
 
@@ -39,7 +39,7 @@ the code it names, which is why it is kept.
 full catalog on 2026-09-16: cislunar comes out **2.09x to 3.11x better across
 the square**, with both evaluable counts reproducing exactly. The four cells
 are in
-[the full-catalog cislunar 2x2](../versions.md#the-full-catalog-cislunar-2x2-at-these-defaults-2026-09-16)
+[the full-catalog cislunar 2x2](https://github.com/loggger101/economicspace/blob/main/versions.md#the-full-catalog-cislunar-2x2-at-these-defaults-2026-09-16)
 and are deliberately not restated here. ⚠️  **That is one destination of seven
 and the factor spans the square**, so it is not a scale factor for the six rows
 below it; it is the one row somebody has measured twice.
@@ -256,18 +256,18 @@ This file is the authority for the matrix; the rest went to:
 
 | finding | now lives in |
 |---|---|
-| the 28-cell cost/revenue matrix, the two new destinations, the ranking, the FEEP win | this file: README now carries the current cells and [points here](../README.md#older-full-matrices) |
-| the 28-cell wall clocks | [README.md, What a first run costs](../README.md#what-a-first-run-costs), pinned to `MEASURED_CELL_SECONDS` by `verify_docs.py` check 9 |
-| the superseded 20-cell matrix, the per-cell wall clocks, the price-epoch evidence | [versions.md](../versions.md#the-28-cell-campaign-2026-09) |
-| the invariants and the retired claims | [versions.md](../versions.md#the-complete-28-cell-matrix-is-measured-calc-1212-2026-09-1113) |
-| the per-destination population tables, derived 2026-09-14 rather than promoted | [versions.md](../versions.md#the-rigs-two-bounds-and-the-cadence-at-every-destination-2026-09), from `population/` |
+| the 28-cell cost/revenue matrix, the two new destinations, the ranking, the FEEP win | this file: README now carries the current cells and [points here](https://github.com/loggger101/economicspace/blob/main/README.md#older-full-matrices) |
+| the 28-cell wall clocks | [README.md, What a first run costs](https://github.com/loggger101/economicspace/blob/main/README.md#what-a-first-run-costs), pinned to `MEASURED_CELL_SECONDS` by `verify_docs.py` check 9 |
+| the superseded 20-cell matrix, the per-cell wall clocks, the price-epoch evidence | [versions.md](https://github.com/loggger101/economicspace/blob/main/versions.md#the-28-cell-campaign-2026-09) |
+| the invariants and the retired claims | [versions.md](https://github.com/loggger101/economicspace/blob/main/versions.md#the-complete-28-cell-matrix-is-measured-calc-1212-2026-09-1113) |
+| the per-destination population tables, derived 2026-09-14 rather than promoted | [versions.md](https://github.com/loggger101/economicspace/blob/main/versions.md#the-rigs-two-bounds-and-the-cadence-at-every-destination-2026-09), from `population/` |
 
 ✅  **What was not promoted was derived on 2026-09-14**: `population.py` read
 the archived cells under `cells/` in one pass, about ten minutes, with no stage
 re-run. Per-cell JSON is under `population/`; the tables are in
-[versions.md](../versions.md#the-rigs-two-bounds-and-the-cadence-at-every-destination-2026-09)
+[versions.md](https://github.com/loggger101/economicspace/blob/main/versions.md#the-rigs-two-bounds-and-the-cadence-at-every-destination-2026-09)
 and the superseded 2026-08 ones in
-[versions.md](../versions.md#the-population-re-derivation-2026-09-14).
+[versions.md](https://github.com/loggger101/economicspace/blob/main/versions.md#the-population-re-derivation-2026-09-14).
 
 🚨  **It changed four documented conclusions, not four levels**: `mars_surface` stopped
 being the exception to the beneficiated dig/window inversion, `saturation_multiplier`

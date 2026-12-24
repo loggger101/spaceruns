@@ -19,13 +19,20 @@ It reads the 2026-08 cells where they now live,
 (`campaign/logs/_rig_bounds.log`).  The top level of `campaign/cells/` holds the
 later campaigns' cells, which this file was never written for.
 """
-import glob, gzip, os
+import glob, gzip, os, sys
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from archives import readable, take  # noqa: E402
+
+CELLS, DOWNLOAD = take(sys.argv)
 
 print(f"{'cell':42s} {'cycle%':>8s} {'cal%':>8s} {'window%':>9s} {'dig%':>7s} "
       f"{'cadence med':>12s} {'span med':>9s} {'W<trips':>9s}")
-for p in sorted(glob.glob(os.path.join('campaign', 'cells',
-                                       'archive-2026-08_calc-1.17.7', '*.csv.gz'))):
+for p in sorted(glob.glob(os.path.join(CELLS, 'archive-2026-08_calc-1.17.7',
+                                       '*.csv.gz'))):
+    if not readable(p, DOWNLOAD):
+        continue
     cell = os.path.basename(p)[:-7]
     cols = ['rig_trip_limit_binds', 'cadence_window_bound', 'campaign_cadence_yr',
             'programme_span_yr', 'missions_per_ship', 'trips_per_ship']

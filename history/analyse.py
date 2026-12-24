@@ -12,8 +12,10 @@ Definitions are the ones CLAUDE.md pins down, and each has cost someone an hour:
                      + isru_plant_kg (the last two from calc 1.25.0 and
                      1.32.0; an older cell has neither column)
 
-    py campaign/analyse.py <destination>
-    py campaign/analyse.py --all
+    py history/analyse.py <destination>
+    py history/analyse.py --all
+
+`--cells DIR` and `--download`: see archives.py.
 """
 import gzip
 import os
@@ -25,13 +27,11 @@ import pandas as pd
 # "round_trip"`, the one argument a comparison cannot do without.
 from samebytes.frames import read_exact  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CELLS = os.path.join(ROOT, "campaign", "cells")
-RIG_KG = 2000.0
-# The campaign's destinations, in its order, from the one list the queue
-# runs: a copy here once said "all seven" while the model had eight.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from run_queue import DESTS  # noqa: E402
+from archives import DESTS, readable, take  # noqa: E402
+
+RIG_KG = 2000.0
+CELLS, DOWNLOAD = take(sys.argv)
 
 
 def load(dest, ore, search, tag=None):
@@ -52,7 +52,7 @@ def load(dest, ore, search, tag=None):
     # falling back to a different release's answer.
     suffix = f"__{tag}" if tag else ""
     p = os.path.join(CELLS, f"{dest}__{ore}__search-{search}{suffix}.csv.gz")
-    if not os.path.exists(p):
+    if not readable(p, DOWNLOAD):
         return None
     with gzip.open(p, "rb") as fh:
         # `designation` as text: `never_worse` joins two cells on it, and a

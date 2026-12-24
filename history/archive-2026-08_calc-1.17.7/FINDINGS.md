@@ -15,11 +15,11 @@ every cell is comparable. 12 workers, 26.1 h of compute, zero failures.
 
 | finding | now lives in |
 |---|---|
-| the 20-cell cost/revenue matrix | [versions.md, the 28-cell campaign](../../versions.md#the-28-cell-campaign-2026-09) |
-| per-destination propellant, vehicle, rig-bound and cadence tables | [versions.md, the population re-derivation](../../versions.md#the-population-re-derivation-2026-09-14), as the superseded 2026-08 tables |
-| the `1.17.x` runtime and cost-ratio measurements | [versions.md, What the v1.17.x line was worth](../../versions.md#what-the-v117x-line-was-worth) |
-| the wall clock for all twenty cells | [README.md, What a first run costs](../../README.md#what-a-first-run-costs) |
-| claims the campaign retired | [LESSONS.md, The older matrices](../../LESSONS.md#the-older-matrices-and-the-claims-they-retired) |
+| the 20-cell cost/revenue matrix | [versions.md, the 28-cell campaign](https://github.com/loggger101/economicspace/blob/main/versions.md#the-28-cell-campaign-2026-09) |
+| per-destination propellant, vehicle, rig-bound and cadence tables | [versions.md, the population re-derivation](https://github.com/loggger101/economicspace/blob/main/versions.md#the-population-re-derivation-2026-09-14), as the superseded 2026-08 tables |
+| the `1.17.x` runtime and cost-ratio measurements | [versions.md, What the v1.17.x line was worth](https://github.com/loggger101/economicspace/blob/main/versions.md#what-the-v117x-line-was-worth) |
+| the wall clock for all twenty cells | [README.md, What a first run costs](https://github.com/loggger101/economicspace/blob/main/README.md#what-a-first-run-costs) |
+| claims the campaign retired | [LESSONS.md, The older matrices](https://github.com/loggger101/economicspace/blob/main/LESSONS.md#the-older-matrices-and-the-claims-they-retired) |
 
 ## What the campaign established, in one line each
 

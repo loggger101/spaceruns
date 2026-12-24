@@ -1,0 +1,2 @@
+pandas>=2.2
+samebytes @ git+https://github.com/loggger101/samebytes@v0.5.0

@@ -25,6 +25,7 @@ the later campaigns' cells, which this file was never written for.
 import glob
 import gzip
 import os
+import sys
 
 import pandas as pd
 
@@ -32,12 +33,17 @@ import pandas as pd
 # "round_trip"`, the one argument a comparison cannot do without.
 from samebytes.frames import read_exact  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from archives import readable, take  # noqa: E402
+
+CELLS, DOWNLOAD = take(sys.argv)
 REPL = ("FEEP", "PPT", "electrospray", "Electrospray", "Pulsed plasma")
 
 print(f"{'cell':42s} {'fleet@64':>14s} {'repl rows':>12s} {'best repl':>12s} {'rank':>7s} {'vs best':>8s}")
-for p in sorted(glob.glob(os.path.join(ROOT, "campaign", "cells",
-                                       "archive-2026-08_calc-1.17.7", "*.csv.gz"))):
+for p in sorted(glob.glob(os.path.join(CELLS, "archive-2026-08_calc-1.17.7",
+                                       "*.csv.gz"))):
+    if not readable(p, DOWNLOAD):
+        continue
     cell = os.path.basename(p)[:-7]
     with gzip.open(p, "rb") as fh:
         d = read_exact(fh,

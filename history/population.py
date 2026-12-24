@@ -33,11 +33,11 @@ concentrate" does not reach these tables.  Do not add an `_obj > 0` filter
 believing it changes something; it is kept only as the assertion that it does
 not.
 
-    py campaign/population.py            # derive; skips cells already done
-    py campaign/population.py --report   # render the tables from the JSON
-    py campaign/population.py --force    # re-derive everything
-    py campaign/population.py --tag calc-1.22.0           # a re-measurement
-    py campaign/population.py --report --tag calc-1.22.0  # and its tables
+    py history/population.py            # derive; skips cells already done
+    py history/population.py --report   # render the tables from the JSON
+    py history/population.py --force    # re-derive everything
+    py history/population.py --tag calc-1.22.0           # a re-measurement
+    py history/population.py --report --tag calc-1.22.0  # and its tables
 
 A `--tag` reads cells archived under a suffix, which is how a cell re-run at a
 later release is kept on disk without being mistaken for the campaign's own.
@@ -60,16 +60,13 @@ import pandas as pd
 # "round_trip"`, the one argument a comparison cannot do without.
 from samebytes.frames import read_exact  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CELLS = os.path.join(ROOT, "campaign", "cells")
-OUT = os.path.join(ROOT, "campaign", "population")
-
-# Reading the order off the queue's list rather than sorting keeps the rendered
-# tables in the order the docs already present them in.
-# The campaign's destinations, in its order, from the one list the queue
-# runs: a copy here once said "all seven" while the model had eight.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from run_queue import DESTS  # noqa: E402
+# The queue's order rather than a sorted one keeps the rendered tables in the
+# order the docs already present them in.
+from archives import DESTS, readable, take  # noqa: E402
+
+CELLS, DOWNLOAD = take(sys.argv)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "population")
 
 # Only what a table below actually reads.  `usecols` is what keeps a cell at
 # ~17 s rather than minutes, and it RAISES on a column the file does not have,
@@ -276,7 +273,7 @@ def cell_paths(tag=None):
             for search in ("off", "on"):
                 name = f"{dest}__{ore}__search-{search}{suffix}"
                 p = os.path.join(CELLS, name + ".csv.gz")
-                if os.path.exists(p):
+                if readable(p, DOWNLOAD):
                     out.append((name, p))
     return out
 
