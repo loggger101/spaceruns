@@ -1,0 +1,13 @@
+# Sources are LF on disk, so a checkout on Windows does not rewrite them.
+*.py    text eol=lf
+*.md    text eol=lf
+*.txt   text eol=lf
+*.json  text eol=lf
+*.toml  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+.gitignore     text eol=lf
+.gitattributes text eol=lf
+.githooks/*    text eol=lf
+# The scripts older runs were started with, byte for byte as they ran.
+history/scripts/** -text
