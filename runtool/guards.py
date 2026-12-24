@@ -1,0 +1,199 @@
+"""Everything that must still be true before a cell, asked without importing
+any of the model: importing it installs its pins into the shared Python."""
+import ast
+import hashlib
+import importlib.metadata
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+
+# The files a cell runs.  This is the one place that changes when Stage 4
+# moves to a repository of its own.
+MODEL_PATHS = ("master.py", "modules", "run_pipeline.py", "requirements.txt",
+               "requirements-rust.txt")
+BINARIES = ("es_core", "spacevalue_cargo_rs")
+MIN_FREE_GB = 8.0
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+_PIN = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*git\+\S+?@([^\s#@]+)")
+
+
+def _literal(model, module, name):
+    """The string a module gives a field, read from its source."""
+    path = os.path.join(model, "modules", module + ".py")
+    with open(path, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read())
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == name
+                and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)):
+            return node.value.value
+    raise ValueError("%s gives no %s" % (path, name))
+
+
+def calc_version(model):
+    """The release of the model in this checkout."""
+    return _literal(model, "calc", "pipeline_version")
+
+
+def price_release(model):
+    """The price release this checkout pins."""
+    return _literal(model, "mineral_value", "price_release")
+
+
+def catalog_release(model):
+    """The catalog release this checkout pins."""
+    return _literal(model, "catalog", "catalog_release")
+
+
+def master_version(model):
+    """The release of the checkout as a whole."""
+    with open(os.path.join(model, "master.py"), encoding="utf-8") as fh:
+        found = re.search(r'^MASTER_VERSION = "([^"]+)"', fh.read(), re.M)
+    if not found:
+        raise ValueError("%s gives no MASTER_VERSION" % os.path.join(model, "master.py"))
+    return found.group(1)
+
+
+def pins(model):
+    """Each package `requirements.txt` pins to a git tag, and the tag."""
+    with open(os.path.join(model, "requirements.txt"), encoding="utf-8") as fh:
+        found = [_PIN.match(line.strip()) for line in fh]
+    return {m.group(1): m.group(2) for m in found if m}
+
+
+def installed(name):
+    """(version, git tag) of an installed package; None for what is not known."""
+    try:
+        dist = importlib.metadata.distribution(name)
+    except importlib.metadata.PackageNotFoundError:
+        return None, None
+    origin = json.loads(dist.read_text("direct_url.json") or "{}")
+    return dist.version, origin.get("vcs_info", {}).get("requested_revision")
+
+
+def pin_problem(model):
+    """Why importing this checkout would change the installed packages, or None."""
+    wanted = pins(model)
+    if not wanted:
+        return "%s pins no package to a tag" % os.path.join(model, "requirements.txt")
+    for name, tag in wanted.items():
+        version, have = installed(name)
+        if have != tag or "v%s" % version != tag:
+            return ("%s is %s here (version %s), and this checkout pins %s; "
+                    "running it would replace the installed one"
+                    % (name, have or "not from a git tag", version, tag))
+    return None
+
+
+def _digest(path):
+    """sha256 of a file."""
+    with open(path, "rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+def binary_digest(name):
+    """sha256 of a compiled module's one library, or None where there is not one."""
+    spec = importlib.util.find_spec(name)
+    if not (spec and spec.origin):
+        return None
+    folder = os.path.dirname(spec.origin)
+    found = [f for f in os.listdir(folder) if f.endswith((".pyd", ".so"))]
+    return _digest(os.path.join(folder, found[0])) if len(found) == 1 else None
+
+
+def free_gb(path):
+    """Free space on the drive holding `path`, which need not exist yet."""
+    while not os.path.exists(path):
+        path = os.path.dirname(path)
+    return shutil.disk_usage(path).free / 1e9
+
+
+def _inputs(places):
+    """Every file a cell reads that is not code, relative to the inputs folder."""
+    folders = ("transportation", os.path.join("mineral_value", price_release(places.model)))
+    out = ["asteroid_catalog.csv"]
+    for folder in folders:
+        for at, _dirs, names in os.walk(os.path.join(places.inputs, folder)):
+            out += [os.path.relpath(os.path.join(at, n), places.inputs) for n in names]
+    return sorted(p.replace(os.sep, "/") for p in out)
+
+
+def snapshot(settings, places):
+    """What a run is measuring with, taken at its first launch."""
+    return {
+        "run_toml": settings.digest,
+        "packages": {n: installed(n)[0] for n in (*pins(places.model), "numpy", "pandas")},
+        "binaries": {n: binary_digest(n) for n in BINARIES},
+        "inputs": {p: _digest(os.path.join(places.inputs, *p.split("/")))
+                   for p in _inputs(places)}}
+
+
+def _git(model, *args):
+    """git's lines, or a CalledProcessError; read-only commands only."""
+    done = subprocess.run(["git", *args], cwd=model, capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, creationflags=_NO_WINDOW, check=True)
+    return done.stdout.split("\n")[:-1]
+
+
+def _code_problem(settings, places):
+    """How the model's files differ from the commit this run measures."""
+    try:
+        moved = _git(places.model, "diff", "--name-only", settings.commit, "--", *MODEL_PATHS)
+        moved += _git(places.model, "ls-files", "--others", "--exclude-standard",
+                      "--", *MODEL_PATHS)
+    except subprocess.CalledProcessError as exc:
+        return "git cannot compare %s with %s: %s" % (
+            places.model, settings.commit, exc.stderr.strip())
+    if moved:
+        return "the model's files are not %s's: %s" % (settings.commit, ", ".join(moved[:6]))
+    return None
+
+
+def _missing(settings, places):
+    """What a cell of this run would look for and not find."""
+    release = price_release(places.model)
+    base = os.path.join(places.inputs, "mineral_value", release)
+    for path in (os.path.join(places.inputs, "asteroid_catalog.csv"),
+                 os.path.join(places.inputs, "transportation"),
+                 os.path.join(base, "manifest.json")):
+        if not os.path.exists(path):
+            return "%s is not there" % path
+    with open(os.path.join(base, "manifest.json"), encoding="utf-8") as fh:
+        priced = {entry.get("destination") for entry in json.load(fh)["files"].values()}
+    without = [d for d in settings.destinations if d not in priced]
+    if without:
+        return "%s has no prices for %s" % (release, ", ".join(without))
+    for name in BINARIES:
+        if binary_digest(name) is None:
+            return "%s is not installed; a run uses Rust" % name
+    return None
+
+
+def _moved(launched, now):
+    """What has changed since this run's first cell, or None."""
+    if now["run_toml"] != launched["run_toml"]:
+        return "run.toml was edited after this run started; give the new one a name of its own"
+    for kind in ("packages", "binaries", "inputs"):
+        was, is_ = launched[kind], now[kind]
+        bad = sorted(k for k in set(was) | set(is_) if was.get(k) != is_.get(k))
+        if bad:
+            said = ["%s was %s, now %s" % (k, was.get(k), is_.get(k)) for k in bad[:6]]
+            return "%s changed since this run started: %s" % (kind, "; ".join(said))
+    return None
+
+
+def problem(settings, places, launched):
+    """The first reason a cell of this run must not start, or None."""
+    for path in (places.work, places.cells):
+        if free_gb(path) < MIN_FREE_GB:
+            low = "%.1f GB free at %s, and a cell needs %.0f" % (
+                free_gb(path), path, MIN_FREE_GB)
+            break
+    else:
+        low = None
+    return (pin_problem(places.model) or _code_problem(settings, places)
+            or _missing(settings, places) or low
+            or (launched and _moved(launched, snapshot(settings, places))) or None)

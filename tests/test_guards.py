@@ -1,0 +1,253 @@
+"""Everything that must still be true before a cell, on a made-up checkout."""
+import dataclasses
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+from runtool import guards
+from runtool.guards import calc_version, pin_problem, pins, price_release, problem, snapshot
+from runtool.places import Places
+from runtool.settings import Settings
+
+TAGS = {"spacecost": ("0.24.0", "v0.24.0"), "spacevalue": ("0.9.2", "v0.9.2"),
+        "numpy": ("2.2.6", None), "pandas": ("2.3.3", None)}
+
+
+def git(folder, *args):
+    """git in `folder`, as nobody in particular."""
+    done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                           "-c", "core.autocrlf=false", *args], cwd=folder,
+                          capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+def put(path, content):
+    """Write a file, making its folders."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    """(settings, places, model folder): a checkout, its inputs, and the packages."""
+    model, inputs = tmp_path / "economicspace", tmp_path / "in"
+    put(model / "master.py", "import modules.calc\n")
+    put(model / "modules" / "calc.py",
+        "class CalcConfig:\n    # why\n    pipeline_version: str = \"1.50.0\"\n")
+    put(model / "modules" / "mineral_value.py",
+        "class MineralValueConfig:\n    price_release: str = \"prices-1\"\n")
+    put(model / "run_pipeline.py", "")
+    put(model / "README.md", "one\n")
+    put(model / ".gitignore", "__pycache__/\n")
+    put(model / "requirements.txt",
+        "# pins\npandas\nspacecost @ git+https://github.com/x/spacecost@v0.24.0\n"
+        "spacevalue @ git+https://github.com/x/spacevalue@v0.9.2\n")
+    put(model / "requirements-rust.txt", "")
+    git(model, "init", "-q")
+    git(model, "add", ".")
+    git(model, "commit", "-qm", "one")
+    put(inputs / "asteroid_catalog.csv", "designation\nA1\n")
+    put(inputs / "transportation" / "launch_vehicles.csv", "name\nX\n")
+    put(inputs / "mineral_value" / "prices-1" / "manifest.json", json.dumps(
+        {"files": {"mineral_value_catalog.geo.csv": {"destination": "geo"}}}))
+    put(inputs / "mineral_value" / "prices-1" / "mineral_value_catalog.geo.csv", "a\n1\n")
+    for name in ("cells", "work"):
+        (tmp_path / name).mkdir()
+    monkeypatch.setattr(guards, "installed", lambda name: TAGS.get(name, (None, None)))
+    monkeypatch.setattr(guards, "binary_digest", lambda name: name + "-digest")
+    monkeypatch.setattr(guards, "free_gb", lambda path: 100.0)
+    settings = Settings("run15", "d", git(model, "rev-parse", "HEAD")[:7], ("geo",),
+                        ("benef/on",), "results", "", "", "paired", 12, "digest")
+    places = Places(str(model), str(inputs), str(tmp_path / "cells"), str(tmp_path / "work"))
+    return settings, places, model
+
+
+def test_clean_checkout_passes(world):
+    """Nothing wrong is None, before a launch and after it."""
+    s, p, _model = world
+    assert problem(s, p, None) is None
+    assert problem(s, p, snapshot(s, p)) is None
+
+
+def test_versions_are_read_without_importing(world):
+    """Versions and pins come from the source as text."""
+    _s, p, _model = world
+    assert (calc_version(p.model), price_release(p.model)) == ("1.50.0", "prices-1")
+    assert pins(p.model) == {"spacecost": "v0.24.0", "spacevalue": "v0.9.2"}
+    assert "master" not in sys.modules and "modules.calc" not in sys.modules
+
+
+def test_a_version_that_is_not_there_is_an_error(world):
+    """A version that moved is an error, never a blank."""
+    _s, p, model = world
+    put(model / "modules" / "calc.py", "class CalcConfig:\n    pass\n")
+    with pytest.raises(ValueError) as e:
+        calc_version(p.model)
+    assert "pipeline_version" in str(e.value)
+
+
+def test_edited_model_file(world):
+    """An edited model file is named."""
+    s, p, model = world
+    put(model / "modules" / "calc.py", "x = 1\n")
+    assert "modules/calc.py" in problem(s, p, None)
+
+
+def test_a_staged_model_file(world):
+    """A staged one too."""
+    s, p, model = world
+    put(model / "run_pipeline.py", "x = 1\n")
+    git(model, "add", ".")
+    assert "run_pipeline.py" in problem(s, p, None)
+
+
+def test_untracked_model_file(world):
+    """And one git has never seen."""
+    s, p, model = world
+    put(model / "modules" / "json.py", "")
+    assert "modules/json.py" in problem(s, p, None)
+
+
+def test_a_compiled_file_is_not_a_model_file(world):
+    """Python's own cache is not a change."""
+    s, p, model = world
+    put(model / "modules" / "__pycache__" / "calc.pyc", "")
+    assert problem(s, p, None) is None
+
+
+def test_docs_commit_is_fine(world):
+    """A later commit that touches no model file may run."""
+    s, p, model = world
+    put(model / "README.md", "two\n")
+    git(model, "commit", "-qam", "docs")
+    assert problem(s, p, None) is None
+
+
+def test_a_model_commit_is_not(world):
+    """One that touches a model file may not."""
+    s, p, model = world
+    put(model / "master.py", "x = 1\n")
+    git(model, "commit", "-qam", "model")
+    assert "master.py" in problem(s, p, None)
+
+
+def test_a_commit_this_checkout_lacks(world):
+    """A commit that is not here is named."""
+    s, p, _model = world
+    assert "abcdef0" in problem(dataclasses.replace(s, commit="abcdef0"), p, None)
+
+
+def test_changed_input(world):
+    """An input whose bytes changed since the launch is named."""
+    s, p, _model = world
+    launched = snapshot(s, p)
+    put_path = os.path.join(p.inputs, "transportation", "launch_vehicles.csv")
+    with open(put_path, "a", encoding="utf-8") as fh:
+        fh.write("Y\n")
+    assert "transportation/launch_vehicles.csv" in problem(s, p, launched)
+
+
+@pytest.mark.parametrize("change", ["added", "removed"])
+def test_an_input_that_came_or_went(world, change):
+    """So is one that appeared or went."""
+    s, p, _model = world
+    launched = snapshot(s, p)
+    if change == "added":
+        with open(os.path.join(p.inputs, "transportation", "new.csv"), "w") as fh:
+            fh.write("x\n")
+    else:
+        os.remove(os.path.join(p.inputs, "transportation", "launch_vehicles.csv"))
+    assert "transportation/" in problem(s, p, launched)
+
+
+def test_a_missing_input_before_any_launch(world):
+    """An input a cell needs is asked for before any launch."""
+    s, p, _model = world
+    os.remove(os.path.join(p.inputs, "asteroid_catalog.csv"))
+    assert "asteroid_catalog.csv" in problem(s, p, None)
+
+
+def test_changed_package(world, monkeypatch):
+    """A package that moved is named with both versions."""
+    s, p, _model = world
+    launched = snapshot(s, p)
+    assert launched["packages"]["pandas"] == "2.3.3"
+    monkeypatch.setattr(guards, "installed", lambda name: (
+        ("3.0.5", None) if name == "pandas" else TAGS[name]))
+    said = problem(s, p, launched)
+    assert "pandas" in said and "2.3.3" in said and "3.0.5" in said
+
+
+def test_changed_rust(world, monkeypatch):
+    """A rebuilt Rust binary is named, whatever its version says."""
+    s, p, _model = world
+    launched = snapshot(s, p)
+    monkeypatch.setattr(guards, "binary_digest", lambda name: name + "-other")
+    assert "es_core" in problem(s, p, launched)
+
+
+def test_no_rust_at_all(world, monkeypatch):
+    """A missing Rust part stops a run."""
+    s, p, _model = world
+    monkeypatch.setattr(guards, "binary_digest", lambda name: None)
+    assert "es_core" in problem(s, p, None)
+
+
+def test_run_toml_edited_after_launch(world):
+    """The run's own settings may not change under it."""
+    s, p, _model = world
+    launched = snapshot(s, p)
+    assert "run.toml" in problem(dataclasses.replace(s, digest="other"), p, launched)
+
+
+@pytest.mark.parametrize("where", ["work", "cells"])
+def test_low_disk(world, monkeypatch, where):
+    """Under 8 GB free on either disk stops it and says how much is left."""
+    s, p, _model = world
+    monkeypatch.setattr(guards, "free_gb",
+                        lambda path: 7.9 if path == getattr(p, where) else 100.0)
+    said = problem(s, p, None)
+    assert "7.9" in said and getattr(p, where) in said
+
+
+def test_destination_without_prices(world):
+    """A destination the price release lacks is named."""
+    s, p, _model = world
+    assert "leo" in problem(dataclasses.replace(s, destinations=("geo", "leo")), p, None)
+
+
+def test_a_wrong_pin_is_named_with_both_tags(world, monkeypatch):
+    """The tag wanted and the tag installed."""
+    _s, p, _model = world
+    monkeypatch.setattr(guards, "installed", lambda name: (
+        ("0.23.0", "v0.23.0") if name == "spacecost" else TAGS[name]))
+    said = pin_problem(p.model)
+    assert "spacecost" in said and "v0.24.0" in said and "v0.23.0" in said
+
+
+def test_a_package_not_installed_from_a_tag(world, monkeypatch):
+    """A package with no tag cannot be the pinned one."""
+    _s, p, _model = world
+    monkeypatch.setattr(guards, "installed", lambda name: (
+        ("0.24.0", None) if name == "spacecost" else TAGS[name]))
+    assert "spacecost" in pin_problem(p.model)
+
+
+def test_the_pin_is_checked_first(world, monkeypatch):
+    """Pins come first: a wrong one explains the rest."""
+    s, p, model = world
+    put(model / "modules" / "calc.py", "x = 1\n")
+    monkeypatch.setattr(guards, "installed", lambda name: (None, None))
+    assert "spacecost" in problem(s, p, None)
+
+
+def test_the_real_packages_can_be_asked():
+    """The real lookup, on a package that is here and one that is not."""
+    version, tag = guards.installed.__wrapped__("pytest") if hasattr(
+        guards.installed, "__wrapped__") else guards.installed("pytest")
+    assert version == pytest.__version__ and tag is None
+    assert guards.installed("no-such-package") == (None, None)
+    assert guards.binary_digest("no_such_module") is None

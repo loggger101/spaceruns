@@ -13,13 +13,8 @@ DESTS = ["cislunar", "lunar_surface", "geo", "mars_orbit",
          "leo", "mars_surface", "earth_surface", "gto"]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Recall on data access, or offline: the sync client holds the bytes.
-ONLINE_ONLY = 0x400000 | 0x1000
-
-
-def online_only(path):
-    """Whether opening this file would download it first."""
-    return bool(getattr(os.stat(path), "st_file_attributes", 0) & ONLINE_ONLY)
+sys.path.insert(0, os.path.dirname(HERE))
+from runtool.places import online_only  # noqa: E402
 
 
 def take(argv, env=os.environ):

@@ -1,16 +1,37 @@
 # CLAUDE.md: working in this repo
 
-The records of economicspace's full Stage 4 runs. "calc 1.x" and "master v1.x"
-are economicspace's releases.
+Starts, checks and records full Stage 4 runs of economicspace. README.md says
+how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
+
+| file | is the authority for |
+|---|---|
+| `README.md` | the commands, `run.toml`, what a run is held to |
+| `runtool/guards.py` | `MODEL_PATHS`, the model files a cell runs, and every check before one |
+| `runtool/modelcell.py` | the only file that imports the model |
+| economicspace's `verify_docs.py`, `RUNS_READS` | the names `modelcell.py` may take from it |
+| `history/README.md` | what each older run was |
 
 - **Reading an archive downloads it.** Most of economicspace's
   `campaign/cells/` is online-only on a synced machine, and `os.path.exists`
-  is true for those. Ask `archives.online_only` before opening one, in any
+  is true for those. Ask `places.online_only` before opening one, in any
   script here.
 - **A record is never edited.** That is everything in `history/` but its
   README and the four scripts that read old archives. `history/scripts/` is
   what ran, not tools, and cannot be run as it stands. A correction goes
   beside a record, not in it.
-- `history/README.md` and both `FINDINGS.md` keep the paths and releases they
-  were written with; only their links were changed when they moved.
-- Every definition has a docstring. Tests: `py -m pytest -q`.
+- **A new run gets a folder in `runs/`**, and a finished run's `run.toml` and
+  `record.json` do not change. A run that has to change is a new run.
+- **Never import the model outside `modelcell.py`.** Importing it installs the
+  packages that checkout pins into the shared Python. `guards.py` reads its
+  source instead, and checks the pins first.
+- **An archive is written once.** Nothing here overwrites or deletes one; two
+  releases' results never share a name.
+- `modelcell.py` sets `ECONOMICSPACE_RUST=1` before anything imports the
+  model, and sets the folders after `cfg.apply()`, which points them at the
+  live ones.
+- A cell imports `modelcell.py` again in every worker, so nothing in it may
+  run at import but the environment variable.
+- Printed text is ASCII. Every definition has a docstring.
+- Tests: `py -m pytest -q`. Change a check, and plant the fault it is for.
+- **When economicspace's Stage 4 moves**, `MODEL_PATHS`, the four source reads
+  in `guards.py`, and `modelcell.py` are what follow it.

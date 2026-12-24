@@ -1,8 +1,8 @@
 # spaceruns
 
-The record of every full run of
-[economicspace](https://github.com/loggger101/economicspace)'s Stage 4, moved
-here from its `campaign/` folder with their git history.
+Full runs of [economicspace](https://github.com/loggger101/economicspace)'s
+Stage 4: a tool that starts, checks and records them, and the record of every
+one finished so far.
 
 economicspace is an asteroid-mining model. A *run* prices its whole catalog
 several times over, one *cell* at a time: a destination, with or without
@@ -11,28 +11,122 @@ minutes to hours and writes one archive of a few hundred megabytes.
 
 | here | what |
 |---|---|
-| `history/README.md`, `FINDINGS.md`, `ANALYSIS.txt` | the September 2026 campaign, 28 cells: how it was run, and what it found |
-| `history/archive-2026-08_calc-1.17.7/` | the August campaign, 20 cells, with the prices it read |
-| `history/results.csv`, `memory.csv` | one row per cell those campaigns finished; memory in use while they ran |
-| `history/logs/` | each cell's log, and the later runs' records (`run10` to `run14`) |
-| `history/population/` | each cell's population figures, derived from its archive |
-| `history/scripts/` | the scripts each later run was started with |
-| `history/analyse.py`, `population.py`, `extra_checks.py`, `rig_bounds.py` | read old archives again |
+| `runs.py` | the commands below |
+| `runs/<name>/` | one run: `run.toml`, what was asked for, and `record.json`, what came of it |
+| `history/` | the runs from before this tool, moved here from economicspace with their git history |
+
+**The archives are not here.** They are 40 GB, live in economicspace's
+`campaign/cells/`, and on a synced machine most are online-only: opening one
+downloads it. The tool looks before it opens, and downloads only when it is
+given `--download`.
+
+## What it needs
+
+- `py -m pip install -r requirements.txt`, once.
+- A checkout of economicspace with its inputs and its Rust modules installed.
+  The first of these that is given decides: `--economicspace PATH`, the
+  `ECONOMICSPACE_DIR` environment variable, a folder named `economicspace`
+  beside this one. A path that is not one stops with its name.
+- A work folder for scratch and logs, outside any synced folder and outside
+  that checkout: `--work PATH` or `SPACERUNS_WORK`. It has no default.
+
+`--inputs PATH` reads the catalogs and tables from somewhere other than
+`<economicspace>/asteroid_pipeline`, and `--cells PATH` keeps the archives
+somewhere other than `<economicspace>/campaign/cells`.
+
+## A run, start to finish
+
+**1. Say what it is.** `runs/run15/run.toml`:
+
+```toml
+description = "all eight destinations after the engine table changed"
+commit = "0b099a3"                   # the economicspace commit being measured
+destinations = ["lunar_surface", "geo"]
+cells = ["benef/on"]                 # raw or benef, search off or on
+purpose = "results"                  # or "timing"
+compare_with = "calc-1.49.13__xenon" # the archives to compare with, optional
+```
+
+Also optional: `label`, for a name of its own when an archive's is taken;
+`compare`, `"paired"` (body by body, the default) or `"identical"` (row by
+row); and `workers`, 12 unless given. Commit the file.
+
+**2. Look before starting.**
+
+```
+py runs.py check run15       # what it would do, and anything that would stop it
+py runs.py smoke run15       # the first cell on 200 rows, into scratch
+```
+
+**3. Start it.** `start` checks and smokes first, then leaves the run going
+with no console, so closing the window does not end it. The same command
+starts it again after a restart or a kill: finished cells are skipped, and a
+result that was not archived yet is archived, not run again.
+
+```
+py runs.py start run15
+py runs.py status run15
+```
+
+**4. Record it.** Writes `runs/run15/record.json`, and prints the table for
+economicspace's release note. An unfinished run is refused.
+
+```
+py runs.py record run15
+```
+
+`py runs.py compare OLD NEW` compares any two results directly; `--identical`
+does it row by row.
+
+## What it holds a run to
+
+Before every cell, not only the first:
+
+- importing the model would not change an installed package;
+- the model's files are `commit`'s, with nothing edited and nothing extra.
+  Later commits that touch only documents are fine;
+- the inputs, the packages, both Rust modules and `run.toml` are what they
+  were when the run started;
+- the archive's name is free, or the archive is this run's own;
+- 8 GB is free where it writes.
+
+After it, the log must say Rust was on, give the row count the file has, and
+hold none of the warnings Stage 4 prints about inputs it goes on to use
+anyway. The archive is read back before it gets its name, and an existing one
+is never replaced. A cell that fails any of this stops, `status` says why, and
+the next cell is tried.
+
+Use `purpose = "timing"` when the wall clock is the point. It runs at normal
+priority and measures the cores in use and any time asleep. Any other run is
+at idle priority and records no time at all, so that a time taken beside other
+work cannot be quoted later.
+
+## The older runs
+
+| in `history/` | what |
+|---|---|
+| `README.md`, `FINDINGS.md`, `ANALYSIS.txt` | the September 2026 campaign, 28 cells: how it was run, and what it found |
+| `archive-2026-08_calc-1.17.7/` | the August campaign, 20 cells, with the prices it read |
+| `results.csv`, `memory.csv` | one row per cell those campaigns finished; memory in use while they ran |
+| `logs/` | each cell's log, and the later runs' records (`run10` to `run14`) |
+| `population/` | each cell's population figures, derived from its archive |
+| `scripts/` | the scripts each later run was started with |
+| `analyse.py`, `population.py`, `extra_checks.py`, `rig_bounds.py` | read old archives again |
 
 What a release changed and why is in economicspace's
 [`versions.md`](https://github.com/loggger101/economicspace/blob/main/versions.md).
 
-**The archives are not here.** They are 40 GB, live in economicspace's
-`campaign/cells/`, and on a synced machine most are online-only: opening one
-downloads it. The four scripts find that folder by `--cells DIR`, else in the
-checkout `ECONOMICSPACE_DIR` names, else in a folder named `economicspace`
-beside this one. An online-only archive is named and left out unless
-`--download` is given.
+The last four find the archives by `--cells DIR`, else in the checkout
+`ECONOMICSPACE_DIR` names, else in a folder named `economicspace` beside this
+one. They leave out an online-only archive, and name it, unless they are given
+`--download`.
 
 ```
-py -m pip install -r requirements.txt
 py history/analyse.py cislunar --tag=calc-1.49.10__rust-3d0708b
 py history/population.py --report
 ```
 
-Tests: `py -m pytest -q`. They read no archive.
+## Tests
+
+`py -m pytest -q`, with economicspace beside this folder or `ECONOMICSPACE_DIR`
+set. They read its source and run no cell.
