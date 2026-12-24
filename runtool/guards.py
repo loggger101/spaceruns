@@ -1,6 +1,8 @@
 """Everything that must still be true before a cell, asked without importing
 any of the model: importing it installs its pins into the shared Python."""
 import ast
+import base64
+import csv
 import hashlib
 import importlib.metadata
 import importlib.util
@@ -10,19 +12,20 @@ import re
 import shutil
 import subprocess
 
-# The files a cell runs.  This is the one place that changes when Stage 4
-# moves to a repository of its own.
+# The files a cell runs in the checkout.  The model itself is ENGINE, a package
+# requirements.txt pins, in every checkout since master v1.105.0; before that it
+# is modules/calc.py.
 MODEL_PATHS = ("master.py", "modules", "run_pipeline.py", "requirements.txt",
                "requirements-rust.txt")
+ENGINE = "spacemission"
 BINARIES = ("es_core", "spacevalue_cargo_rs")
 MIN_FREE_GB = 8.0
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _PIN = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*git\+\S+?@([^\s#@]+)")
 
 
-def _literal(model, module, name):
-    """The string a module gives a field, read from its source."""
-    path = os.path.join(model, "modules", module + ".py")
+def _literal(path, name):
+    """The string a file gives a field, read from its source."""
     with open(path, encoding="utf-8") as fh:
         tree = ast.parse(fh.read())
     for node in ast.walk(tree):
@@ -33,19 +36,32 @@ def _literal(model, module, name):
     raise ValueError("%s gives no %s" % (path, name))
 
 
+def _module(model, name):
+    """A stage's file in the checkout."""
+    return os.path.join(model, "modules", name + ".py")
+
+
 def calc_version(model):
-    """The release of the model in this checkout."""
-    return _literal(model, "calc", "pipeline_version")
+    """The release of the model this checkout runs.  A ValueError where the
+    engine it pins is not the one installed: that one's version is not its."""
+    if ENGINE not in pins(model):
+        return _literal(_module(model, "calc"), "pipeline_version")
+    wrong = pin_problem(model)
+    if wrong:
+        raise ValueError(wrong)
+    spec = importlib.util.find_spec(ENGINE)
+    return _literal(os.path.join(os.path.dirname(spec.origin), "calc.py"),
+                    "pipeline_version")
 
 
 def price_release(model):
     """The price release this checkout pins."""
-    return _literal(model, "mineral_value", "price_release")
+    return _literal(_module(model, "mineral_value"), "price_release")
 
 
 def catalog_release(model):
     """The catalog release this checkout pins."""
-    return _literal(model, "catalog", "catalog_release")
+    return _literal(_module(model, "catalog"), "catalog_release")
 
 
 def master_version(model):
@@ -74,6 +90,22 @@ def installed(name):
     return dist.version, origin.get("vcs_info", {}).get("requested_revision")
 
 
+def edited(name):
+    """An installed package's files that are not what pip wrote, by the sha256
+    pip recorded for each."""
+    dist, out = importlib.metadata.distribution(name), []
+    # RECORD itself, because `dist.files` leaves out a file that is gone.
+    for file, said, *_size in csv.reader((dist.read_text("RECORD") or "").splitlines()):
+        if not said.startswith("sha256="):
+            continue
+        path, want = str(dist.locate_file(file)), said[len("sha256="):]
+        have = os.path.exists(path) and base64.urlsafe_b64encode(
+            bytes.fromhex(_digest(path))).decode().rstrip("=")
+        if have != want:
+            out.append(file)
+    return out
+
+
 def pin_problem(model):
     """Why importing this checkout would change the installed packages, or None."""
     wanted = pins(model)
@@ -85,6 +117,10 @@ def pin_problem(model):
             return ("%s is %s here (version %s), and this checkout pins %s; "
                     "running it would replace the installed one"
                     % (name, have or "not from a git tag", version, tag))
+        files = edited(name)
+        if files:
+            return "the installed %s is not %s as pip wrote it: %s" % (
+                name, tag, ", ".join(files[:6]))
     return None
 
 

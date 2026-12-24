@@ -177,6 +177,16 @@ def test_a_guard_stops_it_and_says_why(world, monkeypatch):
     assert world.state["stopped"] == "pandas moved" and world.ledger == [(NAME, "3")]
 
 
+def test_an_engine_of_another_release_stops_the_cell(world, monkeypatch):
+    """Its version would name the archive, so there is no name to look for."""
+    def wrong(_model):
+        """What `guards.calc_version` does then."""
+        raise ValueError("spacemission is v0.2.0 here, and this checkout pins v0.1.0")
+    monkeypatch.setattr(onecell, "calc_version", wrong)
+    assert world.run() == onecell.STOPPED
+    assert "v0.2.0" in world.state["stopped"] and not world.ran
+
+
 def test_the_guards_see_what_was_launched(world, monkeypatch):
     """The guards are handed the launch file."""
     seen = []

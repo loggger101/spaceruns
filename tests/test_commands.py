@@ -138,6 +138,16 @@ def test_check_exits_1_on_a_problem(desk, capsys):
     assert "pandas moved" in capsys.readouterr().out
 
 
+def test_check_names_an_engine_of_another_release(desk, capsys, monkeypatch):
+    """No archive has a name without the pinned engine; say so, no traceback."""
+    def wrong(_model):
+        """What `guards.calc_version` does then."""
+        raise ValueError("spacemission is v0.2.0 here, and this checkout pins v0.1.0")
+    monkeypatch.setattr(runs, "calc_version", wrong)
+    assert desk.say("check", "run15") == 1
+    assert "PROBLEM  spacemission is v0.2.0 here" in capsys.readouterr().out
+
+
 def test_check_exits_1_on_a_taken_name(desk, capsys):
     """An archive name in use is found before the run."""
     desk.reference(LEO, "calc-1.50.0")

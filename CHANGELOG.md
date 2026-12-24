@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.1 (2026-12-24)
+
+economicspace's Stage 4 moves to a package, spacemission, that its
+`requirements.txt` pins. This reads a checkout from before the move or after.
+
+- **The version in an archive's name** is read from the installed engine, and
+  only where that engine is the pinned one. Otherwise `check` and a cell stop
+  and name both tags.
+- **A package edited where it is installed stops a run.** The model used to be
+  files git compares with the run's commit; now each pinned package's files are
+  held to the sha256 pip recorded for them. That covers spacecost and
+  spacevalue too, which nothing looked at before.
+
 ## v0.2.0 (2026-12-24)
 
 `runs.py` starts, checks, resumes, compares and records a full run, which until
