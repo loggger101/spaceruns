@@ -26,7 +26,8 @@ CHILD = [sys.executable, "-u",
          os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelcell.py")]
 RESULT = "profitability_catalog.csv"
 # Said by Stage 4 of inputs it goes on to use anyway.
-WARNINGS = ("MISMATCH", "different build", "is STALE")
+WARNINGS = ("MISMATCH", "different build", "is STALE", "ABSENT in Module 2",
+            "carries no `delivery_destination`", "fell back to Python")
 SAMPLE_S = 30
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -47,12 +48,19 @@ class Folders:
         self.launch = os.path.join(self.run, "launch.json")
 
 
+class Unreadable(Exception):
+    """A file of this tool's own that no longer holds what it wrote."""
+
+
 def read_json(path, default=None):
     """What a JSON file holds, or `default` where there is none."""
     if not os.path.exists(path):
         return default
     with open(path, encoding="utf-8") as fh:
-        return json.load(fh)
+        try:
+            return json.load(fh)
+        except ValueError as exc:
+            raise Unreadable("%s is not JSON any more: %s" % (path, exc)) from exc
 
 
 def write_json(path, value):
@@ -61,6 +69,8 @@ def write_json(path, value):
     with open(path + ".part", "w", encoding="utf-8", newline="\n") as fh:
         json.dump(value, fh, indent=1)
         fh.write("\n")
+        fh.flush()
+        os.fsync(fh.fileno())       # or a power cut can leave the name and no content
     patiently(os.replace, path + ".part", path)
 
 

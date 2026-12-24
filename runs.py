@@ -23,7 +23,8 @@ from quietqueue import Job, already_running, run_queue, supervise
 
 from runtool.compare import CompareError, identical, paired
 from runtool.guards import calc_version, problem, snapshot
-from runtool.onecell import Folders, now, read_json, run_cell, write_json
+from runtool.onecell import (Folders, Unreadable, now, read_json, run_cell,
+                             write_json)
 from runtool.places import find_places, online_only
 from runtool.record import RecordError, finished, make_record, release_note
 from runtool.settings import (SettingsError, archive_name, cell_name, load,
@@ -116,7 +117,11 @@ def check(settings, places):
               % (len(away), sum(away) / 1e6))
         if not places.download:
             bad.append("downloading them needs --download")
-    why = left and problem(settings, places, read_json(folders.launch))
+    launched = read_json(folders.launch)
+    kept = (launched or {}).get("cells", places.cells)
+    if os.path.normcase(kept) != os.path.normcase(places.cells):
+        bad.append("this run keeps its archives in another folder: --cells %s" % kept)
+    why = left and problem(settings, places, launched)
     for line in bad + ([why] if why else []):
         print("  PROBLEM  %s" % line)
     if not bad and not why:
@@ -174,7 +179,8 @@ def start(settings, places):
     if not os.path.exists(folders.launch):
         if not smoke(settings, places):
             return 1
-        write_json(folders.launch, {"at": now(), **snapshot(settings, places)})
+        write_json(folders.launch, {"at": now(), "cells": places.cells,
+                                    **snapshot(settings, places)})
     os.makedirs(folders.run, exist_ok=True)
     os.environ.update(_environment(settings, places))
     pid = supervise(os.path.join(HERE, DRIVER), os.path.join(folders.run, "queue.log"),
@@ -261,6 +267,10 @@ def record(settings, places):
 
 def compare(args):
     """Print a comparison of two results as JSON; the exit code."""
+    gone = [p for p in (args.old, args.new) if not os.path.isfile(p)]
+    if gone:
+        print("there is no %s" % " and no ".join(gone))
+        return 1
     away = [p for p in (args.old, args.new) if online_only(p)]
     if away and not args.download:
         print("online-only, so comparing downloads %.0f MB and needs --download: %s"
@@ -286,9 +296,14 @@ def _parser():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = ap.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    for name in ("check", "smoke", "start", "status", "record", "cell"):
+    for name, does in (("check", "say what it would do, and what stops it"),
+                       ("smoke", "run its first cell on %d rows" % SMOKE_ROWS),
+                       ("start", "start or resume it, with no console"),
+                       ("status", "say where each cell is"),
+                       ("record", "write record.json, once every cell is done"),
+                       ("cell", None)):
         # `cell` is what the driver runs, not a command to type.
-        sub = commands.add_parser(name, **({} if name == "cell" else {"help": name}))
+        sub = commands.add_parser(name, **({"help": does} if does else {}))
         sub.add_argument("name", metavar="NAME", help="a folder in runs/")
         if name == "cell":
             sub.add_argument("cell")
@@ -319,10 +334,14 @@ def main(argv=None):
         args.cells = args.cells or os.environ.get("SPACERUNS_CELLS")
         args.download = args.download or bool(os.environ.get("SPACERUNS_DOWNLOAD"))
     try:
-        settings = _settings(args.name)
-    except SettingsError as exc:
+        return _on_a_run(args, _settings(args.name))
+    except (SettingsError, Unreadable) as exc:
         print(exc)
         return 1
+
+
+def _on_a_run(args, settings):
+    """Run one of the commands that take a run; the exit code."""
     places = find_places(args, os.environ, HERE)
     if args.command == "check":
         return 0 if check(settings, places) else 1

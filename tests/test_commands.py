@@ -244,6 +244,25 @@ def test_starting_again_keeps_the_first_launch(desk):
     assert desk.smoked == [("geo", 200)]
 
 
+def test_starting_again_wants_the_same_archives_folder(desk, tmp_path, capsys):
+    """Half a run's archives in another folder is not found out until `record`."""
+    kept = str(tmp_path / "kept")
+    assert desk.say("start", "run15", "--cells", kept) == 0
+    capsys.readouterr()
+    assert desk.say("start", "run15") == 1
+    assert "--cells %s" % kept in capsys.readouterr().out and len(desk.started) == 1
+    assert desk.say("start", "run15", "--cells", kept) == 0 and len(desk.started) == 2
+
+
+def test_a_state_file_that_is_not_json_is_named(desk, capsys):
+    """A power cut can leave one empty."""
+    desk.finish(GEO)
+    path = desk.work / "run15" / "state" / (GEO + ".json")
+    path.write_text("")
+    assert desk.say("status", "run15") == 1
+    assert str(path) in capsys.readouterr().out
+
+
 def test_a_finished_run_is_not_started(desk, capsys):
     """With every cell done there is nothing to start."""
     for name in (GEO, LEO):
@@ -322,6 +341,13 @@ def test_compare(desk, capsys):
     assert json.loads(capsys.readouterr().out)["paired_median"] == 1.0
     assert runs.main(["compare", a, b, "--identical"]) == 0
     assert json.loads(capsys.readouterr().out)["verdict"] == "IDENTICAL"
+
+
+def test_compare_names_a_file_that_is_not_there(desk, capsys):
+    """An answer, not a traceback."""
+    a = desk.reference(GEO, "one")
+    assert runs.main(["compare", a, a + "x"]) == 1
+    assert a + "x" in capsys.readouterr().out
 
 
 def test_compare_does_not_download_unasked(desk, capsys):

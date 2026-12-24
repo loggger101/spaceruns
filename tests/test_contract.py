@@ -1,12 +1,13 @@
 """What `modelcell.py` takes from economicspace, held to the list its own
 `verify_docs.py` check 18 resolves, so neither repository can move alone."""
 import ast
+import importlib.util
 import os
 import types
 
 import pytest
 
-from runtool import guards, modelcell
+from runtool import guards, modelcell, onecell
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.abspath(os.environ.get("ECONOMICSPACE_DIR")
@@ -51,6 +52,17 @@ def test_the_source_reads_find_what_they_look_for():
     assert guards.price_release(MODEL).startswith("prices-")
     assert guards.catalog_release(MODEL).startswith("data-")
     assert {"spacecost", "spacevalue"} <= set(guards.pins(MODEL))
+
+
+def test_the_model_still_says_each_warning():
+    """A reworded warning would let a doubtful result into the archives."""
+    path = os.path.join(MODEL, "modules", "calc.py")
+    if guards.ENGINE in guards.pins(MODEL):
+        path = os.path.join(os.path.dirname(
+            importlib.util.find_spec(guards.ENGINE).origin), "calc.py")
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    assert [w for w in onecell.WARNINGS if w not in text] == []
 
 
 def test_the_paths_a_cell_runs_are_there():
