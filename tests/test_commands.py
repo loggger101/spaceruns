@@ -50,8 +50,12 @@ class Desk:
         monkeypatch.setattr(runs, "snapshot", lambda s, p: {
             "run_toml": s.digest, "packages": {}, "binaries": {}, "inputs": {}})
         monkeypatch.setattr(runs, "run_cell", self.smoke)
-        for key in ("ECONOMICSPACE_DIR", "SPACERUNS_WORK", "SPACERUNS_RUN"):
-            monkeypatch.delenv(key, raising=False)
+        # `start` sets these for the driver it leaves.  Setting each first makes
+        # monkeypatch put back an unset one, which `delenv` alone does not.
+        for key in ("ECONOMICSPACE_DIR", "SPACERUNS_RUN", "SPACERUNS_WORK",
+                    "SPACERUNS_INPUTS", "SPACERUNS_CELLS", "SPACERUNS_DOWNLOAD"):
+            monkeypatch.setenv(key, "")
+            monkeypatch.delenv(key)
         self.smoke_code = 0
         self.ask()
 

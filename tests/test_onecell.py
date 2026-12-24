@@ -289,7 +289,7 @@ def test_timing_run_records_one(world):
     """A timing run records it, with what else the computer was doing."""
     world.set(purpose="timing")
     assert world.run() == 0
-    assert world.state["wall_s"] > 0
+    assert world.state["wall_s"] >= 0        # to a tenth, and this child is quick
     assert {"avg_cores", "other_cores", "suspended_s"} <= set(world.state)
 
 
