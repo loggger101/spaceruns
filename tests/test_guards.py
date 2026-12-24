@@ -1,4 +1,5 @@
 """Everything that must still be true before a cell, on a made-up checkout."""
+import base64
 import dataclasses
 import hashlib
 import json
@@ -61,6 +62,7 @@ def world(tmp_path, monkeypatch):
     for name in ("cells", "work"):
         (tmp_path / name).mkdir()
     monkeypatch.setattr(guards, "installed", lambda name: TAGS.get(name, (None, None)))
+    monkeypatch.setattr(guards, "edited", lambda name: [])
     monkeypatch.setattr(guards, "binary_digest", lambda name: name + "-digest")
     monkeypatch.setattr(guards, "free_gb", lambda path: 100.0)
     settings = Settings("run15", "d", git(model, "rev-parse", "HEAD")[:7], ("geo",),
@@ -91,6 +93,63 @@ def test_a_version_that_is_not_there_is_an_error(world):
     with pytest.raises(ValueError) as e:
         calc_version(p.model)
     assert "pipeline_version" in str(e.value)
+
+
+@pytest.fixture
+def engine(world, monkeypatch, tmp_path):
+    """The checkout after Stage 4 moved: its calc.py hands over to a pinned package."""
+    s, p, model = world
+    put(model / "modules" / "calc.py", "import spacemission.calc\n")
+    with open(model / "requirements.txt", "a", encoding="utf-8") as fh:
+        fh.write("spacemission @ git+https://github.com/x/spacemission@v0.1.0\n")
+    git(model, "commit", "-qam", "split")
+    site = tmp_path / "site"
+    put(site / "spacemission" / "__init__.py", "raise SystemExit('imported')\n")
+    put(site / "spacemission" / "calc.py",
+        "class CalcConfig:\n    pipeline_version: str = \"1.51.0\"\n")
+    monkeypatch.syspath_prepend(str(site))
+    monkeypatch.setitem(TAGS, "spacemission", ("0.1.0", "v0.1.0"))
+    return dataclasses.replace(s, commit=git(model, "rev-parse", "HEAD")[:7]), p, model
+
+
+def test_the_version_is_the_pinned_engines(engine):
+    """Read from the installed package's source, and nothing is imported."""
+    s, p, _model = engine
+    assert calc_version(p.model) == "1.51.0"
+    assert "spacemission" not in sys.modules
+    assert problem(s, p, None) is None
+    assert snapshot(s, p)["model"]["pins"]["spacemission"] == "v0.1.0"
+
+
+def test_another_engine_gives_no_version(engine, monkeypatch):
+    """An archive is named by this version, so the wrong engine's is not one."""
+    s, p, _model = engine
+    monkeypatch.setitem(TAGS, "spacemission", ("0.2.0", "v0.2.0"))
+    for said in (str(pytest.raises(ValueError, calc_version, p.model).value),
+                 problem(s, p, None)):
+        assert "spacemission" in said and "v0.1.0" in said and "v0.2.0" in said
+
+
+def test_an_edited_engine(engine, monkeypatch):
+    """The engine is no longer a file git compares, so pip's record is asked."""
+    s, p, _model = engine
+    monkeypatch.setattr(guards, "edited", lambda name: (
+        ["spacemission/calc.py"] if name == "spacemission" else []))
+    assert "spacemission/calc.py" in problem(s, p, None)
+
+
+def test_edited_reads_pips_own_record(tmp_path, monkeypatch):
+    """A changed file and a missing one are named; an untouched one is not."""
+    lines = ["demo_pkg/%s.py,sha256=%s,1" % (name, base64.urlsafe_b64encode(
+        hashlib.sha256(b"x").digest()).decode().rstrip("=")) for name in ("same", "other", "gone")]
+    put(tmp_path / "demo_pkg-1.0.dist-info" / "METADATA", "Name: demo-pkg\nVersion: 1.0\n")
+    put(tmp_path / "demo_pkg-1.0.dist-info" / "RECORD",
+        "\n".join(lines + ["demo_pkg/__pycache__/same.pyc,,"]) + "\n")
+    put(tmp_path / "demo_pkg" / "same.py", "x")
+    put(tmp_path / "demo_pkg" / "other.py", "y")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert guards.edited("demo-pkg") == ["demo_pkg/other.py", "demo_pkg/gone.py"]
+    assert guards.edited("pytest") == []
 
 
 def test_edited_model_file(world):

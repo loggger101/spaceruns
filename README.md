@@ -86,7 +86,9 @@ does it row by row.
 
 Before every cell, not only the first:
 
-- importing the model would not change an installed package;
+- importing the model would not change an installed package, and each package
+  the checkout pins to a tag has the files pip installed. Since economicspace's
+  master v1.105.0 the model itself is one of them, spacemission;
 - the model's files are `commit`'s, with nothing edited and nothing extra.
   Later commits that touch only documents are fine;
 - the inputs, the packages, both Rust modules and `run.toml` are what they

@@ -87,7 +87,12 @@ def _states(settings, folders):
 def check(settings, places):
     """Print what this run would do; whether it could."""
     folders = Folders(settings, places)
-    states, version = _states(settings, folders), calc_version(places.model)
+    states = _states(settings, folders)
+    try:
+        version = calc_version(places.model)
+    except ValueError as exc:
+        print("  PROBLEM  %s" % exc)
+        return False
     left = [c for c in settings.queue() if not finished(states[cell_name(c)])]
     print("%s: %s" % (settings.name, settings.description))
     print("  %d cell%s, %d finished; calc %s; model %s"

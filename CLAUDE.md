@@ -6,7 +6,7 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
 | file | is the authority for |
 |---|---|
 | `README.md` | the commands, `run.toml`, what a run is held to |
-| `runtool/guards.py` | `MODEL_PATHS`, the model files a cell runs, and every check before one |
+| `runtool/guards.py` | `MODEL_PATHS` and `ENGINE`, what a cell runs, and every check before one |
 | `runtool/modelcell.py` | the only file that imports the model |
 | economicspace's `verify_docs.py`, `RUNS_READS` | the names `modelcell.py` may take from it |
 | `history/README.md` | what each older run was |
@@ -33,5 +33,6 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
   run at import but the environment variable.
 - Printed text is ASCII. Every definition has a docstring.
 - Tests: `py -m pytest -q`. Change a check, and plant the fault it is for.
-- **When economicspace's Stage 4 moves**, `MODEL_PATHS`, the four source reads
-  in `guards.py`, and `modelcell.py` are what follow it.
+- **The model is a package**, `ENGINE` in `guards.py`, wherever the checkout's
+  `requirements.txt` pins it, and `modules/calc.py` in an older checkout. Git
+  cannot see an edit to an installed file, so `edited` asks pip's record.

@@ -239,7 +239,10 @@ def _model(settings, places, cell, folders, state, save, rows):
 
 def _cell(settings, places, cell, folders, state, save, rows):
     """Everything between being asked for a cell and having it compared."""
-    name = archive_name(cell, calc_version(places.model), settings.label)
+    try:
+        name = archive_name(cell, calc_version(places.model), settings.label)
+    except ValueError as exc:
+        raise _Stop(STOPPED, str(exc)) from exc
     final = os.path.join(folders.cells, name)
     reference = None if rows else _reference(settings, places, cell)
     if os.path.exists(final):
