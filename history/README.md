@@ -132,7 +132,7 @@ supported by this campaign.  Nothing in the 2026-08 matrix came close to that.
   The worked calculation and the verification worksheet, which derive one
       mission from the equations and hold it to its row, are in
       [spacesheet](https://github.com/loggger101/spacesheet)
-      since 2026-12-23, with `published.csv` and the frozen `stage2/` and
+      since master v1.102.0, with `published.csv` and the frozen `stage2/` and
       `stage3/` tables (its `frozen/`).
   `cargo_golden.py`  the seam into `spacevalue.cargo` (calc 1.33.0 on).
       `record DIR` hashes thirteen small cislunar cells, one per cargo branch
