@@ -1,0 +1,539 @@
+{
+ "campaign": "the default cell at all eight destinations with the engine layout searched and the last settle repair (run14)",
+ "commit": "f2c596f",
+ "calc_version": "1.50.0",
+ "master_version": "1.101.0",
+ "mode": "rust",
+ "workers": 12,
+ "note": "run at idle priority, beside other work at first: no wall clock is recorded",
+ "pins": {
+  "catalog_release": "data-2026-12-03",
+  "price_release": "prices-2026-12-02b",
+  "spacecost": "v0.24.0",
+  "spacevalue": "v0.9.2"
+ },
+ "compared_with": "run13 (calc 1.49.13), paired by designation; lost_at_1.49.13 is against run12 (calc 1.49.10)",
+ "cells": [
+  {
+   "dest": "mars_surface",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 865533,
+   "rows": 883491,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 17958,
+   "gained_best_r": 37.892669291307186,
+   "best_old": 1.604187693657053,
+   "best": 1.604187693657053,
+   "winner_old": "2005 QP87",
+   "winner": {
+    "vehicle": "New Glenn",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "5.1039236424475005",
+    "ep_return_unit_kg": "3280.55173198317",
+    "settle_repairs": "1",
+    "power_source": "solar",
+    "programme_missions": "3.0",
+    "fleet_ships": "1.0",
+    "gross_value_usd": "1757098668.2670999",
+    "total_cost_usd": "2818716060.175278",
+    "designation": "2005 QP87",
+    "spectral_type": "X",
+    "pipeline_version": "1.50.0",
+    "r": "1.604187693657053"
+   },
+   "median_old": 3.7760109866899345,
+   "median": 3.8272908315383045,
+   "paired_median": 1.0,
+   "better": 45431,
+   "better_1pct": 44512,
+   "better_10pct": 35020,
+   "better_half": 16250,
+   "min": 3.961582813958643e-05,
+   "worse": 0,
+   "worse_1pct": 0,
+   "max": 1.0,
+   "worst": [],
+   "best_r_among_10pct_better": 5.112139635974143,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 29553,
+   "csv_sha256": "51fa5624afb1e2fc86d2bc35128bcc62f00612d51dbdaa8e37e29d86a7f5a046",
+   "gz_sha256": "ff1ecad9663e95829b9a71c8f3f38e1ea31bdc689a6b2b2308e6fa12324be54a",
+   "archive": "mars_surface__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 4514,
+   "of_those_back": 4511
+  },
+  {
+   "dest": "lunar_surface",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 637179,
+   "rows": 644394,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 7215,
+   "gained_best_r": 90.94042405606638,
+   "best_old": 2.787821148462219,
+   "best": 2.787821148462219,
+   "winner_old": "2018 DT",
+   "winner": {
+    "vehicle": "Falcon Heavy (expendable)",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "2.9477267532574563",
+    "ep_return_unit_kg": "6122.479027646836",
+    "settle_repairs": "0",
+    "power_source": "solar",
+    "programme_missions": "3.0",
+    "fleet_ships": "1.0",
+    "gross_value_usd": "1506235956.5757349",
+    "total_cost_usd": "4199116454.3160543",
+    "designation": "2018 DT",
+    "spectral_type": "M",
+    "pipeline_version": "1.50.0",
+    "r": "2.787821148462219"
+   },
+   "median_old": 20.982480152604364,
+   "median": 21.528256656384997,
+   "paired_median": 1.0,
+   "better": 6168,
+   "better_1pct": 5149,
+   "better_10pct": 3270,
+   "better_half": 1038,
+   "min": 0.0006682368682522198,
+   "worse": 0,
+   "worse_1pct": 0,
+   "max": 1.0,
+   "worst": [],
+   "best_r_among_10pct_better": 20.185480055410586,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 5460,
+   "csv_sha256": "eb12f818c84d92121c3b9b7f54c2e53f5f58e36dc33be5e852befd66b37871ba",
+   "gz_sha256": "963b6111bc657b0d5ca6c84d4b577b1bbe0074196a8811e7e6b26578fdded293",
+   "archive": "lunar_surface__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 32266,
+   "of_those_back": 2355
+  },
+  {
+   "dest": "mars_orbit",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 918582,
+   "rows": 956679,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 38097,
+   "gained_best_r": 180.04188272702777,
+   "best_old": 4.608753377812837,
+   "best": 4.608753377812837,
+   "winner_old": "350751",
+   "winner": {
+    "vehicle": "New Glenn",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "4.638068915391714",
+    "ep_return_unit_kg": "3508.8156428396096",
+    "settle_repairs": "0",
+    "power_source": "solar",
+    "programme_missions": "12.0",
+    "fleet_ships": "4.0",
+    "gross_value_usd": "400791682.69833803",
+    "total_cost_usd": "1847150021.4352562",
+    "designation": "350751",
+    "spectral_type": "B",
+    "pipeline_version": "1.50.0",
+    "r": "4.608753377812837"
+   },
+   "median_old": 16.587037768714815,
+   "median": 17.06529943118453,
+   "paired_median": 1.0,
+   "better": 18322,
+   "better_1pct": 17637,
+   "better_10pct": 15541,
+   "better_half": 10139,
+   "min": 6.9097739592583785e-06,
+   "worse": 1,
+   "worse_1pct": 0,
+   "max": 1.0008496106823452,
+   "worst": [
+    [
+     "458062",
+     1.0008496106823452,
+     181.97099254074132
+    ]
+   ],
+   "best_r_among_10pct_better": 155.20763888298603,
+   "top300_kept": 299,
+   "profitable": 0,
+   "rescued": 6545,
+   "csv_sha256": "c58c08462e4511250d62a7996d37c55f60883614c78b6e7e485c686502eacf75",
+   "gz_sha256": "62fe8255ed699692fe6d7f779ea34fbd7fa850f9a8b989f78a4dacc26f49080d",
+   "archive": "mars_orbit__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 10129,
+   "of_those_back": 10121
+  },
+  {
+   "dest": "cislunar",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 796503,
+   "rows": 807347,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 10844,
+   "gained_best_r": 244.6361204260985,
+   "best_old": 4.90304361926721,
+   "best": 4.90304361926721,
+   "winner_old": "2018 DT",
+   "winner": {
+    "vehicle": "New Glenn",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "1.94560023019193",
+    "ep_return_unit_kg": "2923.5243928922914",
+    "settle_repairs": "0",
+    "power_source": "solar",
+    "programme_missions": "3.0",
+    "fleet_ships": "1.0",
+    "gross_value_usd": "533654547.76194197",
+    "total_cost_usd": "2616531525.297118",
+    "designation": "2018 DT",
+    "spectral_type": "M",
+    "pipeline_version": "1.50.0",
+    "r": "4.90304361926721"
+   },
+   "median_old": 33.24723771825038,
+   "median": 33.570867117451655,
+   "paired_median": 1.0,
+   "better": 9614,
+   "better_1pct": 7573,
+   "better_10pct": 4886,
+   "better_half": 2170,
+   "min": 0.0008588495746799898,
+   "worse": 0,
+   "worse_1pct": 0,
+   "max": 1.0,
+   "worst": [],
+   "best_r_among_10pct_better": 56.06183256648809,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 7276,
+   "csv_sha256": "9fb0bb7f84b20a7cbd34015dcf93376204c413c6372a985dd22bb3ee72b8fd97",
+   "gz_sha256": "fd2c3ba64e5ff501c6ac2e4d3e191780a3f1c2456c8a73e32ce7bf2710bac9ce",
+   "archive": "cislunar__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 6841,
+   "of_those_back": 3461
+  },
+  {
+   "dest": "geo",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 805580,
+   "rows": 827327,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 21747,
+   "gained_best_r": 144.90187232869158,
+   "best_old": 6.990299657320213,
+   "best": 6.990299657320213,
+   "winner_old": "2021 CX5",
+   "winner": {
+    "vehicle": "New Glenn",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "4.9825610363726955",
+    "ep_return_unit_kg": "6591.508187125116",
+    "settle_repairs": "1",
+    "power_source": "solar",
+    "programme_missions": "12.0",
+    "fleet_ships": "3.0",
+    "gross_value_usd": "218479059.60353336",
+    "total_cost_usd": "1527234095.4782217",
+    "designation": "2021 CX5",
+    "spectral_type": "D",
+    "pipeline_version": "1.50.0",
+    "r": "6.990299657320213"
+   },
+   "median_old": 157.69724996742642,
+   "median": 163.5897690661014,
+   "paired_median": 1.0,
+   "better": 50820,
+   "better_1pct": 48682,
+   "better_10pct": 41270,
+   "better_half": 18806,
+   "min": 7.020330963783752e-06,
+   "worse": 4,
+   "worse_1pct": 0,
+   "max": 1.001557280147976,
+   "worst": [
+    [
+     "354027",
+     1.001557280147976,
+     550.5253706371765
+    ],
+    [
+     "346212",
+     1.000149725126912,
+     534.2870065576551
+    ],
+    [
+     "117804",
+     1.0001128912590957,
+     117.36207570281225
+    ],
+    [
+     "2023 UZ80",
+     1.0000915679186226,
+     559.7845215665526
+    ]
+   ],
+   "best_r_among_10pct_better": 37.62995409435799,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 6501,
+   "csv_sha256": "24fd4c17a8560d2afa78691ef4c4206adbd8aca7a6d1a8684f1da25fb8785cc1",
+   "gz_sha256": "8e39a7ac248ebeabde80e7e5f968516589b6c52ba4320a73374f9a6fc84ba3b4",
+   "archive": "geo__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 7595,
+   "of_those_back": 7577
+  },
+  {
+   "dest": "gto",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 866236,
+   "rows": 908292,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 42056,
+   "gained_best_r": 126.70060861292113,
+   "best_old": 9.41874897688153,
+   "best": 9.41874897688153,
+   "winner_old": "2021 CX5",
+   "winner": {
+    "vehicle": "New Glenn",
+    "propellant": "Water  (gridded ion / ECR)",
+    "concentration_ratio": "4.982519580347734",
+    "ep_return_unit_kg": "0.0",
+    "settle_repairs": "3",
+    "power_source": "solar",
+    "programme_missions": "21.0",
+    "fleet_ships": "7.0",
+    "gross_value_usd": "120949883.72331922",
+    "total_cost_usd": "1139196593.5729527",
+    "designation": "2021 CX5",
+    "spectral_type": "D",
+    "pipeline_version": "1.50.0",
+    "r": "9.41874897688153"
+   },
+   "median_old": 185.614759199387,
+   "median": 191.9546036428502,
+   "paired_median": 1.0,
+   "better": 25823,
+   "better_1pct": 23153,
+   "better_10pct": 19984,
+   "better_half": 11439,
+   "min": 6.901957214040302e-06,
+   "worse": 3,
+   "worse_1pct": 0,
+   "max": 1.006097874503886,
+   "worst": [
+    [
+     "2024 AK",
+     1.006097874503886,
+     384.49308024682637
+    ],
+    [
+     "2019 BP1",
+     1.0021684135713638,
+     365.5557987977944
+    ],
+    [
+     "2012 UG68",
+     1.0002985243568132,
+     129.39279813675643
+    ]
+   ],
+   "best_r_among_10pct_better": 37.23155128909876,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 4882,
+   "csv_sha256": "a3268cc1a734213f56a1ac005f935d08ae4b94fdb56a36f7a39d139d34fbb7dd",
+   "gz_sha256": "ac6ee2313bcae099294dca7f77aa775de0c120774640600ba4703769ed89bf54",
+   "archive": "gto__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 3358,
+   "of_those_back": 3302
+  },
+  {
+   "dest": "leo",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 864679,
+   "rows": 907035,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 42356,
+   "gained_best_r": 204.7861618603109,
+   "best_old": 17.555385078996473,
+   "best": 17.555385078996473,
+   "winner_old": "2018 DT",
+   "winner": {
+    "vehicle": "Falcon Heavy (expendable)",
+    "propellant": "Xenon  (Hall / ion)",
+    "concentration_ratio": "2.233213194569762",
+    "ep_return_unit_kg": "7318.9574237323195",
+    "settle_repairs": "1",
+    "power_source": "solar",
+    "programme_missions": "21.0",
+    "fleet_ships": "7.0",
+    "gross_value_usd": "175525101.4722513",
+    "total_cost_usd": "3081410747.3753023",
+    "designation": "2018 DT",
+    "spectral_type": "M",
+    "pipeline_version": "1.50.0",
+    "r": "17.555385078996473"
+   },
+   "median_old": 97.10059314772333,
+   "median": 100.13102401620593,
+   "paired_median": 1.0,
+   "better": 39900,
+   "better_1pct": 37711,
+   "better_10pct": 31859,
+   "better_half": 15422,
+   "min": 6.901969156438219e-06,
+   "worse": 2,
+   "worse_1pct": 0,
+   "max": 1.0031489563334755,
+   "worst": [
+    [
+     "163132",
+     1.0031489563334755,
+     195.04507705276492
+    ],
+    [
+     "2012 UG68",
+     1.0002038848121104,
+     209.14281349930755
+    ]
+   ],
+   "best_r_among_10pct_better": 59.84336412397561,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 19017,
+   "csv_sha256": "385998554ad98b059e674a5ff042f7990ab0c50371e169a830a9389d7eeca469",
+   "gz_sha256": "6e76319a377e05bfa5b0f4c3ad59e442de7e432025c063a1041643fe8a189c13",
+   "archive": "leo__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 3361,
+   "of_those_back": 3305
+  },
+  {
+   "dest": "earth_surface",
+   "stamps": [
+    [
+     "1.49.13"
+    ],
+    [
+     "1.50.0"
+    ]
+   ],
+   "rows_old": 872063,
+   "rows": 917243,
+   "lost": 0,
+   "lost_best_r": null,
+   "gained": 45180,
+   "gained_best_r": 61165.954601344805,
+   "best_old": 5935.04049301672,
+   "best": 5935.04049301672,
+   "winner_old": "2014 YN",
+   "winner": {
+    "vehicle": "Falcon Heavy (expendable)",
+    "propellant": "Iodine  (Hall / gridded)",
+    "concentration_ratio": "2.2788516866351047",
+    "ep_return_unit_kg": "4218.504000351197",
+    "settle_repairs": "1",
+    "power_source": "solar",
+    "programme_missions": "128.0",
+    "fleet_ships": "64.0",
+    "gross_value_usd": "622150.2515073826",
+    "total_cost_usd": "3692486935.436852",
+    "designation": "2014 YN",
+    "spectral_type": "M",
+    "pipeline_version": "1.50.0",
+    "r": "5935.04049301672"
+   },
+   "median_old": 44085.40705370782,
+   "median": 46017.80372061492,
+   "paired_median": 1.0,
+   "better": 47773,
+   "better_1pct": 43862,
+   "better_10pct": 34300,
+   "better_half": 14747,
+   "min": 1.2737638983827869e-05,
+   "worse": 2,
+   "worse_1pct": 0,
+   "max": 1.0071193908731748,
+   "worst": [
+    [
+     "847771",
+     1.0071193908731748,
+     21339.306339142688
+    ],
+    [
+     "160639",
+     1.000002485875002,
+     163373.8194907155
+    ]
+   ],
+   "best_r_among_10pct_better": 20813.153055152834,
+   "top300_kept": 300,
+   "profitable": 0,
+   "rescued": 31088,
+   "csv_sha256": "604f6c6c208495d6c57fb78fd9cbea45f64fede9b1245817d9f7de8df08fdf59",
+   "gz_sha256": "fc463f6cf2cca0edaf0ea363873edc5aed3f6a9187a422ec2d561f5ec3fa141a",
+   "archive": "earth_surface__benef__search-on__calc-1.50.0.csv.gz",
+   "lost_at_1.49.13": 3806,
+   "of_those_back": 3749
+  }
+ ]
+}
