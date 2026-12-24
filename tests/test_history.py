@@ -3,6 +3,7 @@ import csv
 import gzip
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -60,10 +61,10 @@ def cells(tmp_path):
 def run(tmp_path, script, *args, code=None):
     """Run a copy of one script, so what it writes stays out of here."""
     copy = tmp_path / "history"
-    copy.mkdir(exist_ok=True)
-    for name in ("archives.py", script):
-        with open(os.path.join(HISTORY, name), "rb") as fh:
-            (copy / name).write_bytes(fh.read())
+    for name in ("history/archives.py", "history/" + script,
+                 "runtool/__init__.py", "runtool/places.py"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        shutil.copyfile(os.path.join(HERE, name), tmp_path / name)
     command = [sys.executable] + (["-c", code % str(copy)] if code else [])
     done = subprocess.run(command + [str(copy / script), *args], capture_output=True, text=True)
     return done.returncode, done.stdout + done.stderr
@@ -143,5 +144,5 @@ def test_every_definition_has_a_docstring():
     """Every one but those in `history/scripts/`, which are kept as they ran."""
     files = [os.path.relpath(p, HERE).replace(os.sep, "/") for p in found(".py")]
     files = [f for f in files if not f.startswith("history/scripts/")]
-    assert "history/archives.py" in files
+    assert {"history/archives.py", "runs.py", "tests/test_guards.py"} <= set(files)
     assert source.docstrings(HERE, files)[0] == []

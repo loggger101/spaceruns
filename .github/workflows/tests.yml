@@ -5,8 +5,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      economicspace:
+        description: economicspace branch, tag or commit to test against
+        default: main
 
 jobs:
+  # The checkout beside this one is read, never imported, so only this
+  # repository's own packages are installed: the tests hold the names the run
+  # tool reads to economicspace's list, and its records to that list's reader.
+  # No cell runs here; that needs the catalog.
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -15,11 +23,22 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: spaceruns
+      - uses: actions/checkout@v7
+        with:
+          repository: loggger101/economicspace
+          ref: ${{ inputs.economicspace || 'main' }}
+          path: economicspace
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -q
+      - name: Install
+        run: python -m pip install -r spaceruns/requirements.txt -r economicspace/requirements-verify.txt pytest
+      - name: Test
+        working-directory: spaceruns
+        run: python -m pytest -q
       - name: Hooks match samebytes
         if: runner.os == 'Linux'
+        working-directory: spaceruns
         run: python -m samebytes hooks check .
