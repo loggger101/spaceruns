@@ -25,7 +25,7 @@ from runtool.compare import CompareError, identical, paired
 from runtool.guards import calc_version, problem, snapshot
 from runtool.onecell import (Folders, Unreadable, now, read_json, run_cell,
                              write_json)
-from runtool.places import find_places, online_only
+from runtool.places import fetch, find_places, online_only
 from runtool.record import RecordError, finished, make_record, release_note
 from runtool.settings import (SettingsError, archive_name, cell_name, load,
                               reference_name)
@@ -275,6 +275,12 @@ def compare(args):
     if away and not args.download:
         print("online-only, so comparing downloads %.0f MB and needs --download: %s"
               % (sum(map(os.path.getsize, away)) / 1e6, ", ".join(away)))
+        return 1
+    try:
+        for path in away:
+            fetch(path)
+    except OSError as exc:
+        print("cannot download %s: %s" % (path, exc))
         return 1
     try:
         if args.identical:

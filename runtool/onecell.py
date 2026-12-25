@@ -18,7 +18,7 @@ import traceback
 from .archive import ArchiveDamaged, ArchiveTaken, digest, patiently, store
 from .compare import CompareError, identical, paired, summary
 from .guards import calc_version, changed, problem
-from .places import online_only
+from .places import fetch, online_only
 from .settings import archive_name, cell_name, reference_name
 
 DONE, STOPPED, NOT_TRUSTED, FAILED = 0, 3, 4, 5
@@ -202,6 +202,16 @@ def _reference(settings, places, cell):
     return path
 
 
+def _fetch(reference):
+    """Download the archive to compare with; the result is kept if it will not come."""
+    try:
+        fetch(reference)
+    except OSError as exc:
+        raise _Stop(STOPPED, "not compared: %s would not download (%s).  The result is "
+                             "archived; start the run again and only this is done again"
+                    % (reference, exc)) from None
+
+
 def _ours(archive, state):
     """Whether an archive of this cell's name is the one this run wrote."""
     return bool(state.get("gz_sha256")) and digest(archive) == state["gz_sha256"]
@@ -283,6 +293,8 @@ def _cell(settings, places, cell, folders, state, save, rows):
     try:
         state["summary"] = summary(final)
         if against:
+            if online_only(against):
+                _fetch(against)
             state["compare"] = _compare(settings, against, final)
             state["compared_with"] = os.path.basename(against)
     except CompareError as exc:
