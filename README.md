@@ -111,7 +111,8 @@ stops, `status` says why, and the next cell is tried.
 Use `purpose = "timing"` when the wall clock is the point. It runs at normal
 priority and measures the cores in use and any time asleep. Any other run is
 at idle priority and records no time at all, so that a time taken beside other
-work cannot be quoted later.
+work cannot be quoted later. spacemission holds the runtimes it quotes to the
+`record.json` of a timing run, copied into its `runtimes/`.
 
 ## The older runs
 
@@ -141,4 +142,6 @@ py history/population.py --report
 ## Tests
 
 `py -m pytest -q`, with economicspace beside this folder or `ECONOMICSPACE_DIR`
-set. They read its source and run no cell.
+set. They read its source and run no cell. Two of them hold a record to
+spacemission's reader and are skipped without a spacemission checkout beside
+this folder or in `SPACEMISSION_DIR`; CI has one.
