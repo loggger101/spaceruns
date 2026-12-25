@@ -1,12 +1,13 @@
 """Where the model, its inputs, the archives and the scratch space are."""
 import argparse
+import io
 import os
 import types
 
 import pytest
 
 from runtool import places
-from runtool.places import find_places, in_synced_folder, online_only
+from runtool.places import fetch, find_places, in_synced_folder, online_only
 
 
 def model_at(folder):
@@ -135,3 +136,51 @@ def test_online_only_where_there_is_no_such_thing(monkeypatch):
     """Elsewhere every file is here."""
     monkeypatch.setattr(places.os, "stat", lambda p: types.SimpleNamespace())
     assert online_only("x") is False
+
+
+class Cloud:
+    """An `open` that refuses a number of times, as OneDrive does while it is busy."""
+
+    def __init__(self, monkeypatch, refusals, partway=False):
+        """`partway`: it opens the file, and refuses the first read instead."""
+        self.left, self.partway, self.waits = refusals, partway, []
+        monkeypatch.setattr(places, "open", self, raising=False)
+        monkeypatch.setattr(places.time, "sleep", self.waits.append)
+
+    def __call__(self, path, mode):
+        """The file, or OneDrive's answer."""
+        fh = open(path, mode)
+        if self.left:
+            self.left -= 1
+            if not self.partway:
+                fh.close()
+                raise OSError(22, "Invalid argument")
+            fh.close()                      # so the read is what fails
+            return Refusing()
+        return fh
+
+
+class Refusing(io.BytesIO):
+    """A file that opened and then cannot be read."""
+
+    def read(self, *_size):
+        """What a download that broke off says."""
+        raise OSError(22, "Invalid argument")
+
+
+@pytest.mark.parametrize("partway", (False, True))
+def test_fetch_asks_again(monkeypatch, tmp_path, partway):
+    """OneDrive refuses while it is busy, at the open or in the middle."""
+    (tmp_path / "a").write_bytes(b"x" * 10)
+    cloud = Cloud(monkeypatch, 3, partway)
+    fetch(str(tmp_path / "a"))
+    assert cloud.left == 0 and len(cloud.waits) == 3
+
+
+def test_fetch_gives_up_in_the_end(monkeypatch, tmp_path):
+    """With the reason it was given, after waiting a good while."""
+    (tmp_path / "a").write_bytes(b"x")
+    cloud = Cloud(monkeypatch, 10_000)
+    with pytest.raises(OSError, match="Invalid argument"):
+        fetch(str(tmp_path / "a"))
+    assert 300 <= sum(cloud.waits) <= 3600

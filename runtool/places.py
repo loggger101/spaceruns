@@ -2,10 +2,13 @@
 import os
 import re
 import sys
+import time
 from collections import namedtuple
 
 # Recall on data access, or offline: OneDrive holds the bytes, not this disk.
 ONLINE_ONLY = 0x400000 | 0x1000
+# How often `fetch` asks, and the seconds between: ten minutes in all.
+_ASKED, _PAUSE = 31, 20
 
 # `download`: whether an online-only archive may be opened, and so downloaded.
 Places = namedtuple("Places", "model inputs cells work download", defaults=(False,))
@@ -52,6 +55,25 @@ def in_synced_folder(path, env):
 def online_only(path):
     """Whether opening this file would download it first."""
     return bool(getattr(os.stat(path), "st_file_attributes", 0) & ONLINE_ONLY)
+
+
+def fetch(path):
+    """Put an online-only file on this disk, by reading it through.
+
+    OneDrive refuses one while it is busy, with an "Invalid argument" that says
+    nothing about why, and gives it a minute later; run 15's first comparison
+    met that beside its own upload.  So it is asked again before it is believed.
+    """
+    for left in range(_ASKED - 1, -1, -1):
+        try:
+            with open(path, "rb") as fh:
+                while fh.read(1 << 22):
+                    pass
+            return
+        except OSError:
+            if not left:
+                raise
+            time.sleep(_PAUSE)
 
 
 def find_places(args, env, here):

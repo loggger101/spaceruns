@@ -149,7 +149,32 @@ def test_reference_online_only_needs_download(world, monkeypatch):
     assert world.run() == 3 and world.ran == []
     assert "--download" in world.state["stopped"]
     world.places = world.places._replace(download=True)
+    fetched = []
+    monkeypatch.setattr(onecell, "fetch", fetched.append)
     assert world.run() == 0
+    assert fetched == [str(ref)]
+
+
+def test_a_reference_that_will_not_download_keeps_the_result(world, monkeypatch):
+    """The cell is archived, says so, and is only compared when started again."""
+    world.set(compare_with="calc-1.49.0")
+    ref = world.folder / "cells" / (NAME + "__calc-1.49.0.csv.gz")
+    with gzip.open(ref, "wb") as fh:
+        fh.write(OLD.encode())
+    world.places = world.places._replace(download=True)
+    monkeypatch.setattr(onecell, "online_only", lambda path: path == str(ref))
+
+    def refuse(_path):
+        """OneDrive, for as long as it was asked."""
+        raise OSError(22, "Invalid argument")
+    monkeypatch.setattr(onecell, "fetch", refuse)
+    assert world.run() == 3
+    said = world.state["stopped"]
+    assert ref.name in said and "Invalid argument" in said and "again" in said
+    assert world.archive.exists() and len(world.ran) == 1
+    monkeypatch.setattr(onecell, "fetch", lambda path: None)
+    assert world.run() == 0 and len(world.ran) == 1
+    assert world.state["compare"] and "stopped" not in world.state
 
 
 def test_a_comparison_that_cannot_be_made_is_not_a_pass(world):
