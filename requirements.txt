@@ -3,4 +3,4 @@
 quietqueue @ git+https://github.com/loggger101/quietqueue@v0.1.0
 pandas>=2.2
 psutil>=5.9
-samebytes @ git+https://github.com/loggger101/samebytes@v0.5.0
+samebytes @ git+https://github.com/loggger101/samebytes@v0.6.0
