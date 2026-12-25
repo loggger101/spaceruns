@@ -1,6 +1,8 @@
 # The run tool alone.  What the model needs is installed from the economicspace
 # checkout it runs, which pins its own packages.
 quietqueue @ git+https://github.com/loggger101/quietqueue@v0.1.0
-pandas>=2.2
+# Below 3.1, as economicspace asks: from there a CSV's decimals are read another
+# way, and a run's last digits move.
+pandas>=2.2,<3.1
 psutil>=5.9
 samebytes @ git+https://github.com/loggger101/samebytes@v0.6.0
