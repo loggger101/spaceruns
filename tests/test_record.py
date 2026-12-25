@@ -1,6 +1,5 @@
 """What a finished run leaves in git."""
-import ast
-import io
+import importlib.util
 import json
 import os
 
@@ -113,28 +112,34 @@ def test_a_run_compared_with_nothing_still_has_a_note():
     assert note.count("| `cislunar__") == 4 and "A1" in note
 
 
-def check_9(folder):
-    """economicspace's own reader of these records, pointed at `folder`."""
-    model = os.environ.get("ECONOMICSPACE_DIR") or os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "economicspace")
-    with open(os.path.join(model, "verify_docs.py"), encoding="utf-8") as fh:
-        tree = ast.parse(fh.read())
-    found, = [n for n in tree.body if getattr(n, "name", "") == "_measured_cells_on_disk"]
-    space = {"os": os, "io": io, "json": json, "CELL_LOGS": str(folder)}
-    exec(compile(ast.Module([found], []), "verify_docs.py", "exec"), space)
-    return space["_measured_cells_on_disk"]("cislunar", "1.50.0")
+def timed_cells(path):
+    """What spacemission's own reader of these records takes from one.
+
+    Its measured runtimes are held to records copied from here, so its reader
+    is run, from a checkout: the installed package does not carry it.
+    """
+    model = os.environ.get("SPACEMISSION_DIR") or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "spacemission")
+    source = os.path.join(model, "check_docs.py")
+    if not os.path.isfile(source) and not os.environ.get("CI"):
+        pytest.skip("no spacemission checkout beside this one (or name it in SPACEMISSION_DIR)")
+    spec = importlib.util.spec_from_file_location("spacemission_check_docs", source)
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    return reader.timed_cells([str(path)])
 
 
-def test_check_9_reads_a_timing_record(tmp_path):
-    """economicspace's runtime check can read this record."""
-    (tmp_path / "run15.progress.json").write_text(
-        json.dumps(make_record(settings(), LAUNCHED, states())), encoding="utf-8")
-    assert check_9(tmp_path) == {(b, s): 100.5 for b in (True, False) for s in (True, False)}
+def test_spacemission_reads_a_timing_record(tmp_path):
+    """Its runtime check can read this record."""
+    record = tmp_path / "record.json"
+    record.write_text(json.dumps(make_record(settings(), LAUNCHED, states())), encoding="utf-8")
+    assert timed_cells(record) == {("1.50.0", "cislunar", ore, search): 100.5
+                                   for ore in (True, False) for search in (True, False)}
 
 
-def test_check_9_ignores_a_results_record(tmp_path):
-    """And takes no time from one that measured none."""
-    (tmp_path / "run15.progress.json").write_text(
-        json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None))),
-        encoding="utf-8")
-    assert check_9(tmp_path) == {}
+def test_spacemission_takes_no_time_from_a_results_record(tmp_path):
+    """And no time from one that measured none."""
+    record = tmp_path / "record.json"
+    record.write_text(json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None))),
+                      encoding="utf-8")
+    assert timed_cells(record) == {}
