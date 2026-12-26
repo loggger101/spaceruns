@@ -129,6 +129,56 @@ def test_it_is_compared(world):
     assert world.state["compared_with"] == NAME + "__calc-1.49.0.csv.gz"
 
 
+def small(path):
+    """An archive's small copy."""
+    return path.parent / "columns" / path.name
+
+
+def test_a_cell_leaves_its_small_copy(world):
+    """Every column of this result is one a comparison reads."""
+    assert world.run() == 0
+    assert gzip.decompress(small(world.archive).read_bytes()) == NEW.encode()
+    assert sorted(p.name for p in (world.folder / "cells").iterdir()) == ["columns", ARCHIVE]
+
+
+def test_the_small_copy_is_what_is_downloaded_and_read(world, monkeypatch):
+    """A comparison of missions leaves an online-only archive where it is."""
+    world.set(compare_with="calc-1.49.0")
+    ref = world.folder / "cells" / (NAME + "__calc-1.49.0.csv.gz")
+    ref.write_bytes(b"not on this disk")
+    small(ref).parent.mkdir()
+    small(ref).write_bytes(gzip.compress(OLD.encode()))
+    monkeypatch.setattr(onecell, "online_only", lambda path: path == str(ref))
+    assert world.run() == 0
+    assert world.state["compare"]["better"] == 1
+    assert world.state["compared_with"] == ref.name
+
+
+def test_row_by_row_reads_the_whole_archives(world):
+    """The small copies cannot say that two results are identical."""
+    def told(kg):
+        """A result with a column the small copy leaves out."""
+        return NEW.replace("\r\n", ",%s\r\n" % kg).replace(kg, "rig_kg", 1)
+    world.set(compare_with="calc-1.49.0", compare="identical")
+    world.child(result=told("7"))
+    ref = world.folder / "cells" / (NAME + "__calc-1.49.0.csv.gz")
+    ref.write_bytes(gzip.compress(told("8").encode()))
+    small(ref).parent.mkdir()
+    small(ref).write_bytes(gzip.compress(NEW.encode()))
+    assert world.run() == 0
+    assert list(world.state["compare"]["columns_differ"]) == ["rig_kg"]
+    assert b"rig_kg" not in gzip.decompress(small(world.archive).read_bytes())
+
+
+def test_a_small_copy_without_its_archive_is_not_compared_with(world):
+    """The archive is the record; the copy only stands in for it."""
+    world.set(compare_with="calc-1.49.0")
+    ref = world.folder / "cells" / (NAME + "__calc-1.49.0.csv.gz")
+    small(ref).parent.mkdir()
+    small(ref).write_bytes(gzip.compress(OLD.encode()))
+    assert world.run() == 3 and "not there" in world.state["stopped"]
+
+
 def test_it_is_compared_row_by_row(world):
     """Or compared for identity, when the run asks that."""
     world.set(compare_with="calc-1.49.0", compare="identical")

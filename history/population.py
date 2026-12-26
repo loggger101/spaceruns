@@ -64,6 +64,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # The queue's order rather than a sorted one keeps the rendered tables in the
 # order the docs already present them in.
 from archives import DESTS, readable, take  # noqa: E402
+from runtool.archive import for_comparing  # noqa: E402
 
 CELLS, DOWNLOAD = take(sys.argv)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "population")
@@ -272,7 +273,7 @@ def cell_paths(tag=None):
         for ore in ("raw", "benef"):
             for search in ("off", "on"):
                 name = f"{dest}__{ore}__search-{search}{suffix}"
-                p = os.path.join(CELLS, name + ".csv.gz")
+                p = for_comparing(os.path.join(CELLS, name + ".csv.gz"))
                 if readable(p, DOWNLOAD):
                     out.append((name, p))
     return out

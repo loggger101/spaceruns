@@ -24,6 +24,10 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
 - **Never import the model outside `modelcell.py`.** Importing it installs the
   packages that checkout pins into the shared Python. `guards.py` reads its
   source instead, and checks the pins first.
+- **`columns/` under the archives is a convenience, never the record**: small
+  copies, each by its archive's name, for a comparison to open. Add a column to
+  `KEPT` in `compare.py` when a comparison comes to read it; `for_comparing` is
+  the only way to one, and an archive without one is read whole.
 - **An archive is written once.** Nothing here overwrites or deletes one; two
   releases' results never share a name.
 - `modelcell.py` sets `ECONOMICSPACE_RUST=1` before anything imports the

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.5 (2026-12-25)
+
+- **A comparison no longer needs the archives.** Beside each new one, in
+  `columns/`, is a small copy with the columns a comparison of missions and
+  `history/population.py` read: 15% of its size, so about 70 MB to download in
+  place of 470. The archive is unchanged and whole. From the copies, three pairs
+  of real results compare exactly as from the archives. A row-by-row comparison
+  still reads the archives, and an older archive has no copy and is read itself.
+
 ## v0.2.4 (2026-12-25)
 
 Reads a checkout from before spacemission 0.2.0 or after it.

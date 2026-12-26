@@ -15,8 +15,9 @@ import sys
 import time
 import traceback
 
-from .archive import ArchiveDamaged, ArchiveTaken, digest, patiently, store
-from .compare import CompareError, identical, paired, summary
+from .archive import (ArchiveDamaged, ArchiveTaken, digest, for_comparing, keep_columns,
+                      patiently, store)
+from .compare import KEPT, CompareError, identical, paired, summary
 from .guards import binaries, calc_version, changed, problem
 from .places import fetch, online_only
 from .settings import archive_name, cell_name, reference_name
@@ -193,7 +194,7 @@ def doubt(log_path, name, result):
 
 
 def _compare(settings, old, new):
-    """The run's comparison, of two archives."""
+    """The run's comparison, of two files `_opened` gave."""
     if settings.compare == "paired":
         return paired(old, new)
     with gzip.open(old, "rb") as a, gzip.open(new, "rb") as b:
@@ -209,13 +210,20 @@ class _Stop(Exception):
         self.code = code
 
 
+def _opened(settings, archive):
+    """The file this run's comparison reads of an archive."""
+    return for_comparing(archive) if settings.compare == "paired" else archive
+
+
 def _reference(settings, places, cell):
-    """The archive to compare with, or None; stops the cell when it is no use."""
+    """What to read of the archive to compare with, or None; stops the cell when
+    it is no use."""
     if not settings.compare_with:
         return None
     path = os.path.join(places.cells, reference_name(cell, settings.compare_with))
     if not os.path.exists(path):
         raise _Stop(STOPPED, "%s is not there to compare with" % path)
+    path = _opened(settings, path)
     if online_only(path) and not places.download:
         raise _Stop(STOPPED, "%s is online-only; comparing with it downloads "
                              "%.0f MB, which needs --download"
@@ -307,6 +315,7 @@ def _cell(settings, places, cell, folders, state, save, rows):
             state.update(got)
             save()
         try:
+            keep_columns(result, final, KEPT)
             store(result, final, note)
         except ArchiveTaken:
             raise _Stop(STOPPED, "%s appeared while this cell ran" % final) from None
@@ -314,13 +323,13 @@ def _cell(settings, places, cell, folders, state, save, rows):
             raise _Stop(NOT_TRUSTED, str(exc)) from None
     state["archive"] = name
     save()
-    against = final if rows else reference
+    against = _opened(settings, final) if rows else reference
     try:
-        state["summary"] = summary(final)
+        state["summary"] = summary(for_comparing(final))
         if against:
             if online_only(against):
                 _fetch(against)
-            state["compare"] = _compare(settings, against, final)
+            state["compare"] = _compare(settings, against, _opened(settings, final))
             state["compared_with"] = os.path.basename(against)
     except CompareError as exc:
         raise _Stop(NOT_TRUSTED, "not compared: %s" % exc) from None
