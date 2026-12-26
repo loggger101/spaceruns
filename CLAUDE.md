@@ -36,3 +36,6 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
 - **The model is a package**, `ENGINE` in `guards.py`, wherever the checkout's
   `requirements.txt` pins it, and `modules/calc.py` in an older checkout. Git
   cannot see an edit to an installed file, so `edited` asks pip's record.
+- **A warning of the model's is on `DOUBTS` or `NOTED` in `onecell.py`**, by the
+  code its manifest gives it, and one on neither list stops the cell. `WARNINGS`
+  has the words an older model's log is searched for.

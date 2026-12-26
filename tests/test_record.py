@@ -113,23 +113,21 @@ def test_a_run_compared_with_nothing_still_has_a_note():
 
 
 def timed_cells(path):
-    """What spacemission's own reader of these records takes from one.
+    """What economicspace's own reader of these records takes from one.
 
-    Its measured runtimes are held to records copied from here, so its reader
-    is run, from a checkout: the installed package does not carry it.
+    The run times it quotes are held to records copied from here, so its reader
+    is run.  It needs only the standard library, and nothing is installed.
     """
-    model = os.environ.get("SPACEMISSION_DIR") or os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "spacemission")
-    source = os.path.join(model, "check_docs.py")
-    if not os.path.isfile(source) and not os.environ.get("CI"):
-        pytest.skip("no spacemission checkout beside this one (or name it in SPACEMISSION_DIR)")
-    spec = importlib.util.spec_from_file_location("spacemission_check_docs", source)
+    model = os.environ.get("ECONOMICSPACE_DIR") or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.pardir, "economicspace")
+    spec = importlib.util.spec_from_file_location(
+        "economicspace_run_times", os.path.join(model, "run_times.py"))
     reader = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reader)
     return reader.timed_cells([str(path)])
 
 
-def test_spacemission_reads_a_timing_record(tmp_path):
+def test_economicspace_reads_a_timing_record(tmp_path):
     """Its runtime check can read this record."""
     record = tmp_path / "record.json"
     record.write_text(json.dumps(make_record(settings(), LAUNCHED, states())), encoding="utf-8")
@@ -137,7 +135,7 @@ def test_spacemission_reads_a_timing_record(tmp_path):
                                    for ore in (True, False) for search in (True, False)}
 
 
-def test_spacemission_takes_no_time_from_a_results_record(tmp_path):
+def test_economicspace_takes_no_time_from_a_results_record(tmp_path):
     """And no time from one that measured none."""
     record = tmp_path / "record.json"
     record.write_text(json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None))),

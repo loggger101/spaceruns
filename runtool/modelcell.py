@@ -2,7 +2,8 @@
 imports the model.
 
     py modelcell.py '{"model": ..., "inputs": ..., "output": ..., "destination": ...,
-                      "ore": "raw", "search": "off", "workers": 12, "rows": 0}'
+                      "ore": "raw", "search": "off", "workers": 12, "rows": 0,
+                      "binaries": ["es_core"]}'
 
 Goes through run_pipeline.py's own settings and refusals, with `--preset full
 --stages 4`.  Three things are then redirected: where the catalogs and tables
@@ -19,7 +20,6 @@ import time
 # Before anything imports the model.  Unset means "Rust if it is there"; a run
 # would rather stop than quietly take a day in Python.
 os.environ["ECONOMICSPACE_RUST"] = "1"
-CARGO = "spacevalue_cargo_rs"
 # Every Stage 4 setting a cell decides or checks.
 FIELDS = ("input_dir", "output_dir", "mineral_catalog_file", "parallel_workers",
           "eval_row_cap", "delivery_destination", "use_beneficiation",
@@ -40,7 +40,7 @@ def release_table(inputs, tag, destination):
     return path
 
 
-def require_rust(calc):
+def require_rust(calc, binaries):
     """Stop unless every Rust part of Stage 4 is on, and none is a planted build."""
     off = [part for part, on in (
         ("solver", calc._ES_CORE), ("sizing loop", calc._ES_LOOP),
@@ -48,7 +48,7 @@ def require_rust(calc):
         ("combo loop", calc._NATIVE_LOOP)) if not on]
     if off or not calc._RUST_STATUS.startswith("on"):
         sys.exit("not in Rust: %s; off: %s" % (calc._RUST_STATUS, ", ".join(off) or "none"))
-    for name in ("es_core", CARGO):
+    for name in binaries:
         module = __import__(name)
         if module.planted_defect():
             sys.exit("%s is a planted build; reinstall it" % name)
@@ -73,7 +73,7 @@ def main(job):
     import run_pipeline
     master = run_pipeline.load_master()
     import modules.calc as calc
-    require_rust(calc)
+    require_rust(calc, job["binaries"])
 
     args = run_pipeline.build_parser(master.DELIVERY_DESTINATIONS).parse_args(
         ["--preset", "full", "--stages", "4", "--yes",

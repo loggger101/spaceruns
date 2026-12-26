@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.4 (2026-12-25)
+
+Reads a checkout from before spacemission 0.2.0 or after it.
+
+- **Warnings are read by their codes.** spacemission 0.2.0 lists what a run
+  warned of in the manifest beside its result. A code about the inputs, the
+  engine or a check that could not be made keeps the result out of the archives,
+  as before; so does one this tool does not know. The others go into
+  `record.json`. The log of an older model is still searched for the words.
+- **The compiled modules are the ones the checkout's `requirements-rust.txt`
+  names**, not two names typed here, since there will be one.
+- The model's version is read from its `settings.py` where it has one.
+- A record is held to economicspace's `run_times.py`, which has the run times
+  since master v1.108.1, so no spacemission checkout is needed to test this.
+
 ## v0.2.3 (2026-12-25)
 
 - **A comparison waits for OneDrive.** It refuses an online-only archive while

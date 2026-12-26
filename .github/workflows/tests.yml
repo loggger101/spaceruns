@@ -13,10 +13,10 @@ on:
 jobs:
   # The checkout beside this one is read, never imported, so only this
   # repository's own packages are installed: the tests hold the names the run
-  # tool reads to economicspace's list, and its records to spacemission's reader.
-  # The others are the packages that checkout pins to a tag: the model's version
-  # is read from the engine's files once every pin is the one installed.  No
-  # cell runs here; that needs the catalog.
+  # tool reads to economicspace's list, and its records to economicspace's
+  # reader.  The others are the packages that checkout pins to a tag: the
+  # model's version is read from the engine's files once every pin is the one
+  # installed.  No cell runs here; that needs the catalog.
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -32,10 +32,6 @@ jobs:
           repository: loggger101/economicspace
           ref: ${{ inputs.economicspace || 'main' }}
           path: economicspace
-      - uses: actions/checkout@v7
-        with:
-          repository: loggger101/spacemission
-          path: spacemission
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
