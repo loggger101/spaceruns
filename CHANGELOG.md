@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.3 (2026-12-25)
+
+- **A comparison waits for OneDrive.** It refuses an online-only archive while
+  it is busy, with an "Invalid argument", and run 15's first cell stopped on
+  that with its result already archived. The download is asked for again for ten
+  minutes; if it still will not come the cell says so, and starting the run
+  again redoes the comparison alone, as it did before.
+- pandas stays below 3.1, as economicspace asks, and samebytes is v0.6.0.
+
 ## v0.2.2 (2026-12-24)
 
 What the review of the run tool left open.
