@@ -1,0 +1,4 @@
+# `runs.py publish` alone: it makes the small copy of a result that spaceview
+# opens.  Install it with requirements.txt, whose limit on pandas holds here too.
+-r requirements.txt
+spaceview @ git+https://github.com/loggger101/spaceview@v0.1.0

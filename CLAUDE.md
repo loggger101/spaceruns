@@ -1,6 +1,6 @@
 # CLAUDE.md: working in this repo
 
-Starts, checks and records full Stage 4 runs of economicspace. README.md says
+Starts, checks, records and publishes full Stage 4 runs of economicspace. README.md says
 how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
 
 | file | is the authority for |
@@ -8,6 +8,7 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
 | `README.md` | the commands, `run.toml`, what a run is held to |
 | `runtool/guards.py` | `MODEL_PATHS` and `ENGINE`, what a cell runs, and every check before one |
 | `runtool/modelcell.py` | the only file that imports the model |
+| `runtool/terms.md` | what a published result has to say about its sources |
 | economicspace's `verify_docs.py`, `RUNS_READS` | the names `modelcell.py` may take from it |
 | `history/README.md` | what each older run was |
 
@@ -30,6 +31,10 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
   the only way to one, and an archive without one is read whole.
 - **An archive is written once.** Nothing here overwrites or deletes one; two
   releases' results never share a name.
+- **A published release is never changed**: a correction is a new run, or a new
+  release beside it. Publishing sends about 4 GB, so look at `--dry-run` first.
+- **A source the catalog gains goes into `runtool/terms.md`** before the next run on
+  that catalog is published; economicspace's CITATIONS.md says what each one asks.
 - `modelcell.py` sets `ECONOMICSPACE_RUST=1` before anything imports the
   model, and sets the folders after `cfg.apply()`, which points them at the
   live ones.
