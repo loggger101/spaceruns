@@ -1,0 +1,6 @@
+description = "all eight destinations on prices-2026-12-02c, USGS's 2026 figures"
+commit = "6a09488"                   # economicspace master v1.107.0
+destinations = ["mars_surface", "lunar_surface", "mars_orbit", "cislunar", "geo", "gto", "leo", "earth_surface"]
+cells = ["benef/on"]
+purpose = "results"
+compare_with = "calc-1.50.0"         # run 14, on prices-2026-12-02b
