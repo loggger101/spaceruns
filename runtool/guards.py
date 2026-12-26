@@ -20,6 +20,9 @@ MODEL_PATHS = ("master.py", "modules", "run_pipeline.py", "requirements.txt",
 ENGINE = "spacemission"
 MIN_FREE_GB = 8.0
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# What each class of asteroid is made of, beside a catalog that has only the
+# class; and the name its release gives that file.
+COMPOSITION, PUBLISHED_AS = "catalog_composition.csv", "composition.csv"
 _PIN = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*git\+\S+?@([^\s#@]+)")
 _NAMED = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*\S")
 
@@ -167,6 +170,8 @@ def _inputs(places):
     """Every file a cell reads that is not code, relative to the inputs folder."""
     folders = ("transportation", os.path.join("mineral_value", price_release(places.model)))
     out = ["asteroid_catalog.csv"]
+    if os.path.exists(os.path.join(places.inputs, COMPOSITION)):
+        out.append(COMPOSITION)
     for folder in folders:
         for at, _dirs, names in os.walk(os.path.join(places.inputs, folder)):
             out += [os.path.relpath(os.path.join(at, n), places.inputs) for n in names]
@@ -182,13 +187,23 @@ def _catalog_manifest(places):
         return json.load(fh)
 
 
-def _model(places, catalog_sha):
+def _catalog_is(manifest, inputs):
+    """Whether the catalog here has the bytes this manifest's release has, as one
+    file or as the two it is split into."""
+    said = {name: (manifest.get(name) or {}).get("sha256") for name in ("catalog_csv", "working_csv")}
+    table = ((manifest.get("files") or {}).get(PUBLISHED_AS) or {}).get("sha256")
+    have = inputs["asteroid_catalog.csv"]
+    return have == said["catalog_csv"] or (
+        have == said["working_csv"] and table == inputs.get(COMPOSITION, ""))
+
+
+def _model(places, inputs):
     """The releases a record names.  The catalog's only when the file has the
     bytes of that release: a cut-down one came from it and is not it."""
     beside = _catalog_manifest(places)
-    whole = beside.get("catalog_csv", {}).get("sha256") == catalog_sha
+    release = beside.get("release_tag") if _catalog_is(beside, inputs) else None
     return {"master_version": master_version(places.model),
-            "pins": {"catalog_release": beside.get("release_tag") if whole else None,
+            "pins": {"catalog_release": release,
                      "price_release": price_release(places.model), **pins(places.model)}}
 
 
@@ -197,7 +212,7 @@ def snapshot(settings, places):
     inputs = {p: _digest(os.path.join(places.inputs, *p.split("/")))
               for p in _inputs(places)}
     return {
-        "model": _model(places, inputs["asteroid_catalog.csv"]),
+        "model": _model(places, inputs),
         "run_toml": settings.digest,
         "packages": {n: installed(n)[0] for n in (*pins(places.model), "numpy", "pandas")},
         "binaries": {n: binary_digest(n) for n in binaries(places.model)},

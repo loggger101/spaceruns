@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.6 (2026-12-26)
+
+- **A split catalog is recognised.** economicspace's Stage 1 can install the
+  catalog as two files, the bodies and what each class of them is made of
+  (`catalog_composition.csv`). Both are held like any other input, and a record
+  names the catalog release only when both are its bytes.
+
 ## v0.2.5 (2026-12-25)
 
 - **A comparison no longer needs the archives.** Beside each new one, in

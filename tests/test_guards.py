@@ -4,6 +4,7 @@ import dataclasses
 import hashlib
 import json
 import os
+import pathlib
 import subprocess
 import sys
 
@@ -357,6 +358,50 @@ def test_a_catalog_of_another_release(world):
     assert "data-0" in said and "data-1" in said
     manifest(p, "data-1")
     assert problem(s, p, None) is None
+
+
+@pytest.fixture
+def split(world):
+    """The same checkout, with the catalog as its release cuts it: two files."""
+    _s, p, _model = world
+    table = os.path.join(p.inputs, "catalog_composition.csv")
+    put(pathlib.Path(table), "comp_class\nS\n")
+    shas = {}
+    for name in ("asteroid_catalog.csv", "catalog_composition.csv"):
+        with open(os.path.join(p.inputs, name), "rb") as fh:
+            shas[name] = hashlib.sha256(fh.read()).hexdigest()
+    with open(os.path.join(p.inputs, "catalog_manifest.json"), "w") as fh:
+        json.dump({"release_tag": "data-1", "catalog_csv": {"sha256": "the whole one's"},
+                   "working_csv": {"sha256": shas["asteroid_catalog.csv"]},
+                   "files": {"composition.csv": {"sha256": shas["catalog_composition.csv"]}}}, fh)
+    return world
+
+
+def test_a_split_catalog_is_its_release_too(split):
+    """Both of its files are inputs, and the record names the release."""
+    s, p, _model = split
+    assert problem(s, p, None) is None
+    said = snapshot(s, p)
+    assert said["model"]["pins"]["catalog_release"] == "data-1"
+    assert {"asteroid_catalog.csv", "catalog_composition.csv"} <= set(said["inputs"])
+
+
+def test_a_split_catalog_cut_down_is_no_release(split):
+    """Its table is still the release's, and its bodies are not."""
+    s, p, _model = split
+    put(pathlib.Path(p.inputs) / "asteroid_catalog.csv", "designation\nA2\n")
+    assert snapshot(s, p)["model"]["pins"]["catalog_release"] is None
+
+
+def test_a_split_catalog_with_another_table_is_no_release(split):
+    """What each class is made of is half of the catalog."""
+    s, p, _model = split
+    launched = snapshot(s, p)
+    put(pathlib.Path(p.inputs) / "catalog_composition.csv", "comp_class\nC\n")
+    assert snapshot(s, p)["model"]["pins"]["catalog_release"] is None
+    assert "catalog_composition.csv" in problem(s, p, launched)
+    os.remove(os.path.join(p.inputs, "catalog_composition.csv"))
+    assert snapshot(s, p)["model"]["pins"]["catalog_release"] is None
 
 
 def test_the_snapshot_names_the_release_only_of_its_own_bytes(world):

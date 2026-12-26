@@ -96,8 +96,9 @@ Before every cell, not only the first:
   Later commits that touch only documents are fine;
 - the inputs, the packages, both Rust modules and `run.toml` are what they
   were when the run started;
-- the catalog is the release the checkout pins, by the manifest Stage 1 leaves
-  beside it. A catalog cut down from it runs, and its record names no release;
+- the catalog, as one file or split in two, is the release the checkout pins, by
+  the manifest Stage 1 leaves beside it. A catalog cut down from it runs, and its
+  record names no release;
 - the archive's name is free, or the archive is this run's own;
 - 8 GB is free where it writes.
 
