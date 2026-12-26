@@ -29,6 +29,9 @@ with open(os.path.join(%(folder)r, "ran.txt"), "a") as fh:
 if %(write)r:
     with open(os.path.join(job["output"], "profitability_catalog.csv"), "wb") as fh:
         fh.write(%(result)r.encode())
+if %(manifest)r is not None:
+    with open(os.path.join(job["output"], "profitability_catalog.manifest.json"), "w") as fh:
+        json.dump(%(manifest)r, fh)
 sys.stdout.write(%(log)r)
 sys.exit(%(code)d)
 '''
@@ -49,13 +52,15 @@ class World:
         monkeypatch.setattr(onecell, "problem", lambda s, p, launched: None)
         monkeypatch.setattr(onecell, "changed", lambda s, p, launched: None)
         monkeypatch.setattr(onecell, "calc_version", lambda model: "1.50.0")
+        monkeypatch.setattr(onecell, "binaries", lambda model: ["es_core"])
         self.child()
 
-    def child(self, result=NEW, log=GOOD_LOG, code=0, write=True):
+    def child(self, result=NEW, log=GOOD_LOG, code=0, write=True, manifest=None):
         """What the stand-in model does."""
         path = self.folder / "child.py"
         path.write_text(CHILD % {"folder": str(self.folder), "result": result, "log": log,
-                                 "code": code, "write": write}, encoding="utf-8")
+                                 "code": code, "write": write, "manifest": manifest},
+                        encoding="utf-8")
         self.patch.setattr(onecell, "CHILD", [sys.executable, "-u", str(path)])
 
     def set(self, **changes):
@@ -106,6 +111,7 @@ def test_a_clean_cell(world):
     assert (job["destination"], job["ore"], job["search"], job["workers"], job["rows"]) == (
         "geo", "benef", "on", 3, 0)
     assert job["inputs"] == world.places.inputs and world.places.work in job["output"]
+    assert job["binaries"] == ["es_core"]
     assert world.state["rc"] == 0 and world.state["archive"] == ARCHIVE
     assert world.state["calc_version"] == "1.50.0"
     assert (world.state["summary"]["winner"], world.state["summary"]["best_obj"]) == ("A1", 1.0)
@@ -311,6 +317,43 @@ def test_a_result_that_cannot_be_trusted(world, log, says):
     world.child(log=log)
     assert world.run() == 4
     assert says in world.state["stopped"] and not world.archive.exists()
+
+
+def warnings(*codes):
+    """The manifest of a model that lists its warnings."""
+    return {"warnings": [{"code": code, "text": "words about it"} for code in codes]}
+
+
+@pytest.mark.parametrize("code", onecell.DOUBTS + ("a_code_nobody_here_has_seen",))
+def test_a_warning_by_its_code(world, code):
+    """One that says the inputs or the engine were not right, or a new one."""
+    world.child(manifest=warnings("rows_at_max_fleet", code))
+    assert world.run() == 4 and not world.archive.exists()
+    assert "(%s): words about it" % code in world.state["stopped"]
+
+
+def test_a_warning_about_the_answer_is_kept_with_it(world):
+    """The result is what it says it is, and its record says the rest."""
+    world.child(manifest=warnings(*onecell.NOTED))
+    assert world.run() == 0 and world.archive.exists()
+    assert world.state["warnings"] == list(onecell.NOTED)
+
+
+def test_the_log_is_searched_only_where_no_codes_are_given(world):
+    """A body or a table could be named like a warning; an older model has no codes."""
+    log = GOOD_LOG + "best target: MISMATCH\n"
+    world.child(log=log, manifest={"rows": 2})
+    assert world.run() == 4 and "warnings" not in world.state
+    world.child(log=log, manifest=warnings())
+    assert world.run() == 0 and world.state["warnings"] == []
+
+
+def test_a_manifest_from_an_earlier_try_is_not_this_ones(world):
+    """The first try's manifest is gone before the second starts."""
+    world.child(manifest=warnings("stale_tables"))
+    assert world.run() == 4
+    world.child()
+    assert world.run() == 0 and "warnings" not in world.state
 
 
 def test_no_result_file_is_not_trusted(world):

@@ -17,7 +17,7 @@ import traceback
 
 from .archive import ArchiveDamaged, ArchiveTaken, digest, patiently, store
 from .compare import CompareError, identical, paired, summary
-from .guards import calc_version, changed, problem
+from .guards import binaries, calc_version, changed, problem
 from .places import fetch, online_only
 from .settings import archive_name, cell_name, reference_name
 
@@ -25,7 +25,18 @@ DONE, STOPPED, NOT_TRUSTED, FAILED = 0, 3, 4, 5
 CHILD = [sys.executable, "-u",
          os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelcell.py")]
 RESULT = "profitability_catalog.csv"
-# Said by Stage 4 of inputs it goes on to use anyway.
+MANIFEST = "profitability_catalog.manifest.json"
+# Stage 4's warnings, by the codes its manifest gives them from spacemission
+# 0.2.0 on.  The first are about inputs it goes on to use anyway, a check it
+# could not make, or a run that was not what its name says: the result is kept
+# out of the archives.  The rest describe a result that is what it says it is,
+# and go into the record.  One that is on neither list counts as the first kind.
+DOUBTS = ("destination_mismatch", "destination_unknown", "different_build",
+          "minerals_unchecked", "minerals_unpriced", "rust_unused",
+          "search_refused", "stale_tables", "stamps_unchecked")
+NOTED = ("few_ceilings_bound", "no_ceiling_bound", "no_workers",
+         "nothing_bounds_the_search", "rows_at_max_fleet")
+# What the same warnings say in the log of a model before that.
 WARNINGS = ("MISMATCH", "different build", "is STALE", "ABSENT in Module 2",
             "carries no `delivery_destination`", "fell back to Python")
 SAMPLE_S = 30
@@ -150,13 +161,23 @@ def _evaluated(log_path):
     return int(found.group(1).replace(",", "")) if found else None
 
 
+def warned(result):
+    """What the model warned of as it made this result, as its manifest lists
+    it; None where the manifest is from a model that did not list them."""
+    return read_json(os.path.join(os.path.dirname(result), MANIFEST), {}).get("warnings")
+
+
 def doubt(log_path, name, result):
     """Why a finished cell's result is not to be trusted, or None."""
     with open(log_path, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
     if not re.search(r"Rust: on\b", text):
         return "the log does not say Rust was on"
-    for word in WARNINGS:
+    said = warned(result)
+    for warning in said or ():
+        if warning["code"] not in NOTED:
+            return "the model warned (%s): %s" % (warning["code"], warning["text"])
+    for word in WARNINGS if said is None else ():
         for line in text.splitlines():
             if word in line:
                 return "the log says: %s" % line.strip()
@@ -236,11 +257,12 @@ def _model(settings, places, cell, folders, state, save, rows):
     save()
     os.makedirs(out, exist_ok=True)
     os.makedirs(folders.logs, exist_ok=True)
-    if os.path.exists(result):
-        patiently(os.remove, result)
+    for left in (result, os.path.join(out, MANIFEST)):
+        if os.path.exists(left):
+            patiently(os.remove, left)
     job = {"model": places.model, "inputs": places.inputs, "output": out,
            "destination": cell.destination, "ore": cell.ore, "search": cell.search,
-           "workers": settings.workers, "rows": rows}
+           "workers": settings.workers, "rows": rows, "binaries": binaries(places.model)}
     code, measured = launch(CHILD + [json.dumps(job)], log, settings.purpose == "timing")
     if code:
         state.update(finished=now(), rc=code, **measured)
@@ -252,6 +274,9 @@ def _model(settings, places, cell, folders, state, save, rows):
     if why:
         state.update(finished=now(), **measured)
         raise _Stop(NOT_TRUSTED, why)
+    said = warned(result)
+    if said is not None:
+        state["warnings"] = [warning["code"] for warning in said]
     state.update(finished=now(), rc=0, catalog_rows=_evaluated(log), **measured)
     save()
     return result

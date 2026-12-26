@@ -18,10 +18,10 @@ import subprocess
 MODEL_PATHS = ("master.py", "modules", "run_pipeline.py", "requirements.txt",
                "requirements-rust.txt")
 ENGINE = "spacemission"
-BINARIES = ("es_core", "spacevalue_cargo_rs")
 MIN_FREE_GB = 8.0
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _PIN = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*git\+\S+?@([^\s#@]+)")
+_NAMED = re.compile(r"^([A-Za-z0-9_.-]+)\s*@\s*\S")
 
 
 def _literal(path, name):
@@ -49,8 +49,10 @@ def calc_version(model):
     wrong = pin_problem(model)
     if wrong:
         raise ValueError(wrong)
-    spec = importlib.util.find_spec(ENGINE)
-    return _literal(os.path.join(os.path.dirname(spec.origin), "calc.py"),
+    folder = os.path.dirname(importlib.util.find_spec(ENGINE).origin)
+    # The settings have a file of their own from spacemission 0.2.0.
+    own = os.path.join(folder, "settings.py")
+    return _literal(own if os.path.exists(own) else os.path.join(folder, "calc.py"),
                     "pipeline_version")
 
 
@@ -78,6 +80,16 @@ def pins(model):
     with open(os.path.join(model, "requirements.txt"), encoding="utf-8") as fh:
         found = [_PIN.match(line.strip()) for line in fh]
     return {m.group(1): m.group(2) for m in found if m}
+
+
+def binaries(model):
+    """The compiled modules this checkout's Rust is, from the file that installs it."""
+    path = os.path.join(model, "requirements-rust.txt")
+    with open(path, encoding="utf-8") as fh:
+        found = sorted({m.group(1) for m in map(_NAMED.match, fh) if m})
+    if not found:
+        raise ValueError("%s names no compiled module" % path)
+    return found
 
 
 def installed(name):
@@ -188,7 +200,7 @@ def snapshot(settings, places):
         "model": _model(places, inputs["asteroid_catalog.csv"]),
         "run_toml": settings.digest,
         "packages": {n: installed(n)[0] for n in (*pins(places.model), "numpy", "pandas")},
-        "binaries": {n: binary_digest(n) for n in BINARIES},
+        "binaries": {n: binary_digest(n) for n in binaries(places.model)},
         "inputs": inputs}
 
 
@@ -231,7 +243,7 @@ def _missing(settings, places):
     without = [d for d in settings.destinations if d not in priced]
     if without:
         return "%s has no prices for %s" % (release, ", ".join(without))
-    for name in BINARIES:
+    for name in binaries(places.model):
         if binary_digest(name) is None:
             return "%s is not installed; a run uses Rust" % name
     return None
