@@ -5,6 +5,7 @@
     py runs.py start NAME      start it with no console; safe to repeat
     py runs.py status NAME     done, running, failed, and why
     py runs.py record NAME     write record.json; print the release note's table
+    py runs.py publish NAME    put a recorded run on GitHub for anyone to download
     py runs.py compare OLD NEW compare two results directly
 
 NAME is a folder in `runs/` holding a committed `run.toml`.  README.md has a
@@ -27,6 +28,8 @@ from runtool.guards import calc_version, problem, snapshot
 from runtool.onecell import (Folders, Unreadable, now, read_json, run_cell,
                              write_json)
 from runtool.places import fetch, find_places, online_only
+from runtool.publish import (PublishError, archives, notes, release, small_copies, tag_of,
+                             write_down)
 from runtool.record import RecordError, finished, make_record, release_note
 from runtool.settings import (SettingsError, archive_name, cell_name, load,
                               reference_name)
@@ -142,9 +145,9 @@ def smoke(settings, places):
     return code == 0
 
 
-def _committed(settings):
-    """Whether this run's run.toml is in git as it is on disk."""
-    path = os.path.join("runs", settings.name, "run.toml")
+def _committed(settings, name="run.toml"):
+    """Whether this file of the run is in git as it is on disk."""
+    path = os.path.join("runs", settings.name, name)
     done = subprocess.run(["git", "status", "--porcelain", "--ignored", "--", path], cwd=HERE,
                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
     return done.returncode == 0 and not done.stdout.strip()
@@ -269,6 +272,36 @@ def record(settings, places):
     return 0
 
 
+def publish(settings, places, dry_run):
+    """Put a recorded run on GitHub, or only get it ready; the exit code."""
+    path = os.path.join(HERE, "runs", settings.name, "record.json")
+    got = read_json(path)
+    if not got or not _committed(settings, "record.json"):
+        print("%s has no record in git yet: `record` writes it, and it goes on main first"
+              % settings.name)
+        return 1
+    folder = os.path.join(Folders(settings, places).run, "publish")
+    try:
+        whole = archives(got, places)
+        small = small_copies(got, places, folder)
+        files = whole + small + write_down(got, path, whole + small, folder)
+        text = os.path.join(folder, "notes.md")
+        with open(text, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(notes(got, whole, small))
+        size = sum(os.path.getsize(p) for p, _ in files) / 1e6
+        print("%s: %d files, %.0f MB; its text is %s" % (tag_of(settings.name), len(files),
+                                                          size, text))
+        if not dry_run:
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, text=True,
+                                    capture_output=True, check=True).stdout.strip()
+            print(release(HERE, tag_of(settings.name), "%s: %s" % (settings.name, got["campaign"]),
+                          text, files, commit))
+    except (PublishError, OSError) as exc:
+        print(exc)
+        return 1
+    return 0
+
+
 def compare(args):
     """Print a comparison of two results as JSON; the exit code."""
     gone = [p for p in (args.old, args.new) if not os.path.isfile(p)]
@@ -313,12 +346,16 @@ def _parser():
                        ("start", "start or resume it, with no console"),
                        ("status", "say where each cell is"),
                        ("record", "write record.json, once every cell is done"),
+                       ("publish", "put a recorded run on GitHub for anyone to download"),
                        ("cell", None)):
         # `cell` is what the driver runs, not a command to type.
         sub = commands.add_parser(name, **({"help": does} if does else {}))
         sub.add_argument("name", metavar="NAME", help="a folder in runs/")
         if name == "cell":
             sub.add_argument("cell")
+        if name == "publish":
+            sub.add_argument("--dry-run", action="store_true",
+                             help="get every file and the text ready, and send nothing")
         for flag, what in (
                 ("economicspace", "the model (ECONOMICSPACE_DIR, or the folder beside this)"),
                 ("inputs", "the catalogs and tables (<economicspace>/asteroid_pipeline)"),
@@ -362,6 +399,8 @@ def _on_a_run(args, settings):
     if args.command == "cell":
         wanted = {cell_name(c): c for c in settings.queue()}
         return run_cell(settings, places, wanted[args.cell])
+    if args.command == "publish":
+        return publish(settings, places, args.dry_run)
     return {"start": start, "status": status, "record": record}[args.command](settings, places)
 
 

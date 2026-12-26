@@ -38,7 +38,7 @@ jobs:
       - name: Install
         shell: bash
         run: |
-          python -m pip install -r spaceruns/requirements.txt -r economicspace/requirements-verify.txt pytest
+          python -m pip install -r spaceruns/requirements-publish.txt -r economicspace/requirements-verify.txt pytest
           grep ' @ git+' economicspace/requirements.txt > pins.txt
           python -m pip install --no-deps -r pins.txt
       - name: Test

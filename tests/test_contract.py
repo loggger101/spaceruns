@@ -62,15 +62,24 @@ def codes(source):
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_warn"}
 
 
+def source_of_the_model():
+    """All of it, whichever of its files a warning is in."""
+    paths = [os.path.join(MODEL, "modules", "calc.py")]
+    if guards.ENGINE in guards.pins(MODEL):
+        package = os.path.dirname(importlib.util.find_spec(guards.ENGINE).origin)
+        paths = sorted(os.path.join(package, n) for n in os.listdir(package)
+                       if n.endswith(".py"))
+    text = []
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            text.append(fh.read())
+    return "\n".join(text)
+
+
 def test_the_model_still_says_each_warning():
     """A new warning is on one of the two lists before a run meets it, and a
     reworded one of an older model would let a doubtful result in."""
-    path = os.path.join(MODEL, "modules", "calc.py")
-    if guards.ENGINE in guards.pins(MODEL):
-        path = os.path.join(os.path.dirname(
-            importlib.util.find_spec(guards.ENGINE).origin), "calc.py")
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
+    text = source_of_the_model()
     assert codes("_warn(\"a\", \"said\")\n_warn(\"b\")\nwarn(\"c\")\n") == {"a", "b"}
     if codes(text):
         assert codes(text) == set(onecell.DOUBTS + onecell.NOTED)

@@ -1,8 +1,9 @@
 # spaceruns
 
 Full runs of [economicspace](https://github.com/loggger101/economicspace)'s
-Stage 4: a tool that starts, checks and records them, and the record of every
-one finished so far.
+Stage 4: a tool that starts, checks, records and publishes them, and the record of
+every one finished so far. The results themselves are under
+[Releases](https://github.com/loggger101/spaceruns/releases).
 
 economicspace is an asteroid-mining model. A *run* prices its whole catalog
 several times over, one *cell* at a time: a destination, with or without
@@ -15,10 +16,12 @@ minutes to hours and writes one archive of a few hundred megabytes.
 | `runs/<name>/` | one run: `run.toml`, what was asked for, and `record.json`, what came of it |
 | `history/` | the runs from before this tool, moved here from economicspace with their git history |
 
-**The archives are not here.** They are 40 GB, live in economicspace's
-`campaign/cells/`, and on a synced machine most are online-only: opening one
-downloads it. The tool looks before it opens, and downloads only when it is
-given `--download`.
+**The archives are not in git.** A published run's are files of its release, whole
+and as a small copy that [spaceview](https://github.com/loggger101/spaceview) shows
+in the browser. Every run's, tens of GB, are in economicspace's
+`campaign/cells/` on the machine that ran it. If that folder is synced most are
+online-only, and opening one downloads it: the tool looks before it opens, and
+downloads only when it is given `--download`.
 
 ## What it needs
 
@@ -81,6 +84,21 @@ checkout has moved to since; a `run.toml` edited since is refused.
 ```
 py runs.py record run15
 ```
+
+**5. Publish it**, once the record is on `main`:
+
+```
+py -m pip install -r requirements-publish.txt
+py runs.py publish run15 --dry-run    # make every file and the text, send nothing
+py runs.py publish run15
+```
+
+The release is `results-run15`: each cell's archive, held to the record's sha256; its
+small copy; the record; the checksums; and what the data's sources ask of whoever uses
+it (`runtool/terms.md`). It stays a draft until GitHub's sha256 of every file is the one
+here, and a try that was cut short carries on with the same draft. One that is out is
+never changed. The small copies are made from the catalog in `--inputs`, which has to be
+the one the run read.
 
 `py runs.py compare OLD NEW` compares any two results directly; `--identical`
 does it row by row.
@@ -148,5 +166,6 @@ py history/population.py --report
 
 ## Tests
 
-`py -m pytest -q`, with economicspace beside this folder or `ECONOMICSPACE_DIR`
-set. They read its source and run no cell.
+`py -m pytest -q`, with `requirements-publish.txt` installed and economicspace beside
+this folder or `ECONOMICSPACE_DIR` set. They read its source, run no cell and publish
+nothing.

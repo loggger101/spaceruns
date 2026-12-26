@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.0 (2026-12-26)
+
+- **`runs.py publish NAME` puts a recorded run on GitHub**: every archive, a small copy
+  of each that [spaceview](https://github.com/loggger101/spaceview) opens, the record,
+  the checksums and the terms its sources ask for. It is a draft until GitHub's sha256 of
+  every file is the one here, and one that is out is never changed. `--dry-run` makes it
+  all and sends nothing. It needs `requirements-publish.txt`.
+- The test that holds the model's warnings to the two lists here reads every file of the
+  model, since spacemission 0.4.0 gives some of them outside `calc.py`.
+
 ## v0.2.6 (2026-12-26)
 
 - **A split catalog is recognised.** economicspace's Stage 1 can install the
