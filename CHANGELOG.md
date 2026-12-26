@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 (2026-12-26)
+
+- spaceview v0.1.2, so the command in a published run's text opens a file on a computer
+  that never ran Streamlit. The small copies are the same: only its launcher and its
+  page changed.
+
 ## v0.3.0 (2026-12-26)
 
 - **`runs.py publish NAME` puts a recorded run on GitHub**: every archive, a small copy

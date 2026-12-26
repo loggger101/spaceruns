@@ -31,7 +31,7 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
   the only way to one, and an archive without one is read whole.
 - **An archive is written once.** Nothing here overwrites or deletes one; two
   releases' results never share a name.
-- **A published release is never changed**: a correction is a new run, or a new
+- **A published release's files are never changed**: a correction is a new run, or a new
   release beside it. Publishing sends about 4 GB, so look at `--dry-run` first.
 - **A source the catalog gains goes into `runtool/terms.md`** before the next run on
   that catalog is published; economicspace's CITATIONS.md says what each one asks.
