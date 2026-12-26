@@ -103,15 +103,15 @@ Before every cell, not only the first:
 
 After it, the code, the packages and the inputs are asked about again, because
 the model's workers read them while it runs. The log must say Rust was on, give
-the row count the file has, and hold none of the warnings Stage 4 prints about
-inputs it goes on to use anyway. The archive is read back before it gets its
+the row count the file has, and Stage 4 must not have warned about inputs it
+goes on to use anyway; its other warnings go into the record. The archive is read back before it gets its
 name, and an existing one is never replaced. A cell that fails any of this
 stops, `status` says why, and the next cell is tried.
 
 Use `purpose = "timing"` when the wall clock is the point. It runs at normal
 priority and measures the cores in use and any time asleep. Any other run is
 at idle priority and records no time at all, so that a time taken beside other
-work cannot be quoted later. spacemission holds the runtimes it quotes to the
+work cannot be quoted later. economicspace holds the run times it quotes to the
 `record.json` of a timing run, copied into its `runtimes/`.
 
 ## The older runs
@@ -142,6 +142,4 @@ py history/population.py --report
 ## Tests
 
 `py -m pytest -q`, with economicspace beside this folder or `ECONOMICSPACE_DIR`
-set. They read its source and run no cell. Two of them hold a record to
-spacemission's reader and are skipped without a spacemission checkout beside
-this folder or in `SPACEMISSION_DIR`; CI has one.
+set. They read its source and run no cell.

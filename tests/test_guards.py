@@ -50,7 +50,9 @@ def world(tmp_path, monkeypatch):
     put(model / "requirements.txt",
         "# pins\npandas\nspacecost @ git+https://github.com/x/spacecost@v0.24.0\n"
         "spacevalue @ git+https://github.com/x/spacevalue@v0.9.2\n")
-    put(model / "requirements-rust.txt", "")
+    put(model / "requirements-rust.txt", "# es_other @ is a comment\nnumpy\n"
+        "cargo_rs @ git+https://github.com/x/spacevalue@v0.9.2#subdirectory=rust\n"
+        "es_core @ git+https://github.com/x/spacemission@v0.1.0#subdirectory=rust\n")
     git(model, "init", "-q")
     git(model, "add", ".")
     git(model, "commit", "-qm", "one")
@@ -119,6 +121,14 @@ def test_the_version_is_the_pinned_engines(engine):
     assert "spacemission" not in sys.modules
     assert problem(s, p, None) is None
     assert snapshot(s, p)["model"]["pins"]["spacemission"] == "v0.1.0"
+
+
+def test_the_version_is_in_the_settings_file_where_there_is_one(engine, tmp_path):
+    """spacemission 0.2.0 moved the settings; its calc.py still names the field."""
+    _s, p, _model = engine
+    put(tmp_path / "site" / "spacemission" / "settings.py",
+        "class CalcConfig:\n    pipeline_version: str = \"1.52.0\"\n")
+    assert calc_version(p.model) == "1.52.0"
 
 
 def test_another_engine_gives_no_version(engine, monkeypatch):
@@ -252,11 +262,25 @@ def test_changed_rust(world, monkeypatch):
     assert "es_core" in problem(s, p, launched)
 
 
+def test_the_compiled_modules_are_the_ones_the_checkout_installs(world):
+    """One or several, from a tag or a file; a checkout that names none is refused."""
+    s, p, model = world
+    assert guards.binaries(p.model) == ["cargo_rs", "es_core"]
+    assert snapshot(s, p)["binaries"] == {n: n + "-digest" for n in ("cargo_rs", "es_core")}
+    put(model / "requirements-rust.txt",
+        "es_core @ https://github.com/x/y/releases/download/v1/es_core-1-win.whl ; os_name=='nt'\n"
+        "es_core @ https://github.com/x/y/releases/download/v1/es_core-1-linux.whl\n")
+    assert guards.binaries(p.model) == ["es_core"]
+    put(model / "requirements-rust.txt", "# es_core @ somewhere\n")
+    assert "no compiled module" in str(pytest.raises(ValueError, guards.binaries, p.model).value)
+
+
 def test_no_rust_at_all(world, monkeypatch):
     """A missing Rust part stops a run."""
     s, p, _model = world
-    monkeypatch.setattr(guards, "binary_digest", lambda name: None)
-    assert "es_core" in problem(s, p, None)
+    for gone in ("cargo_rs", "es_core"):
+        monkeypatch.setattr(guards, "binary_digest", lambda name: None if name == gone else "d")
+        assert problem(s, p, None).startswith(gone + " is not installed")
 
 
 def test_run_toml_edited_after_launch(world):

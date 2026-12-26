@@ -5,7 +5,8 @@ from .settings import cell_name
 
 # Of a cell's state, what the record keeps as it is.
 KEPT = ("started", "finished", "wall_s", "avg_cores", "other_cores", "suspended_s",
-        "rc", "archive", "gz_sha256", "calc_version", "compare", "compared_with")
+        "rc", "archive", "gz_sha256", "calc_version", "warnings", "compare",
+        "compared_with")
 
 
 class RecordError(Exception):
@@ -19,8 +20,8 @@ def finished(state):
 
 
 def make_record(settings, launched, states):
-    """`record.json`'s content: run 12's keys, which spacemission's
-    `check_docs.py` reads, with each cell's comparison beside it.
+    """`record.json`'s content: run 12's keys, which economicspace's
+    `run_times.py` reads, with each cell's comparison beside it.
     What ran is taken from the launch, never from the checkout as it is now."""
     if launched["run_toml"] != settings.digest:
         raise RecordError("run.toml was edited after this run started, so it no longer "
