@@ -5,7 +5,8 @@ import hashlib
 import pytest
 
 from runtool import archive
-from runtool.archive import ArchiveDamaged, ArchiveTaken, digest, digest_inside, store
+from runtool.archive import (ArchiveDamaged, ArchiveTaken, columns_of, digest,
+                             digest_inside, for_comparing, keep_columns, store)
 
 DATA = b"designation,payload_kg\r\nA1,10\r\n" * 50
 
@@ -90,3 +91,55 @@ def test_a_file_held_for_a_moment_is_retried(paths, monkeypatch):
     monkeypatch.setattr(archive.time, "sleep", lambda s: None)
     store(str(csv), str(final), lambda got: None)
     assert len(tries) == 3 and final.exists() and not csv.exists()
+
+
+TEXT = (b'designation,notes,payload_kg,pipeline_version\r\n'
+        b'A1,"a, ""b""\nc",1e-07,1.50.1\r\n1986 DA,,0.10,1.50.1\r\n')
+
+
+def test_the_small_copy_has_the_columns_asked_for(paths):
+    """In the result's order, their text as it was, and the result still there."""
+    csv, final = paths
+    csv.write_bytes(TEXT)
+    keep_columns(str(csv), str(final), {"payload_kg", "designation", "notes", "not_there"})
+    small = final.parent / "columns" / final.name
+    assert str(small) == columns_of(str(final))
+    assert gzip.decompress(small.read_bytes()) == (
+        b'designation,notes,payload_kg\r\nA1,"a, ""b""\nc",1e-07\r\n1986 DA,,0.10\r\n')
+    assert csv.read_bytes() == TEXT and [p.name for p in small.parent.iterdir()] == [final.name]
+
+
+def test_a_small_copy_of_an_archive_that_never_was_is_replaced(paths):
+    """One left by a kill before the archive had its name is not in the way."""
+    csv, final = paths
+    keep_columns(str(csv), str(final), {"designation"})
+    keep_columns(str(csv), str(final), {"designation", "payload_kg"})
+    assert gzip.decompress((final.parent / "columns" / final.name).read_bytes()) == DATA
+
+
+def test_a_small_copy_that_does_not_read_back_is_dropped(paths, monkeypatch):
+    """The same care as the archive's."""
+    csv, final = paths
+    kept = archive.csv.writer
+
+    def wrong(fh, **how):
+        """A writer that loses a digit."""
+        out = kept(fh, **how)
+
+        class Out:
+            """Its rows, one of them wrong."""
+            writerows = staticmethod(lambda rows: out.writerows(
+                [x.replace("10", "1") for x in row] for row in rows))
+        return Out
+    monkeypatch.setattr(archive.csv, "writer", wrong)
+    with pytest.raises(ArchiveDamaged):
+        keep_columns(str(csv), str(final), {"designation", "payload_kg"})
+    assert csv.exists() and list((final.parent / "columns").iterdir()) == []
+
+
+def test_what_a_comparison_opens(paths):
+    """The small copy where there is one, and the archive where there is none."""
+    csv, final = paths
+    assert for_comparing(str(final)) == str(final)
+    keep_columns(str(csv), str(final), {"designation"})
+    assert for_comparing(str(final)) == columns_of(str(final))

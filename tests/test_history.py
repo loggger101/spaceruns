@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HISTORY = os.path.join(HERE, "history")
 sys.path.insert(0, HISTORY)
 import archives  # noqa: E402
+from runtool import compare  # noqa: E402
 
 AUGUST = "archive-2026-08_calc-1.17.7"
 ROW = {"designation": "A1", "spectral_type": "M", "total_cost_usd": 4.0, "gross_value_usd": 2.0,
@@ -62,7 +63,7 @@ def run(tmp_path, script, *args, code=None):
     """Run a copy of one script, so what it writes stays out of here."""
     copy = tmp_path / "history"
     for name in ("history/archives.py", "history/" + script,
-                 "runtool/__init__.py", "runtool/places.py"):
+                 "runtool/__init__.py", "runtool/places.py", "runtool/archive.py"):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         shutil.copyfile(os.path.join(HERE, name), tmp_path / name)
     command = [sys.executable] + (["-c", code % str(copy)] if code else [])
@@ -96,6 +97,26 @@ def test_download_opens_it(cells, tmp_path):
     """`--download` is the way past that."""
     _code, said = run(tmp_path, "rig_bounds.py", "--cells", str(cells), "--download", code=AWAY)
     assert "OPENED" in said
+
+
+def test_population_reads_the_small_copy(cells, tmp_path):
+    """And then an online-only archive is no reason to leave a cell out."""
+    name = "cislunar__raw__search-off.csv.gz"
+    (cells / "columns").mkdir()
+    shutil.move(cells / name, cells / "columns" / name)
+    (cells / name).write_bytes(b"not on this disk")
+    code, said = run(tmp_path, "population.py", "--force", "--cells", str(cells))
+    assert code == 0, said
+    assert os.path.exists(tmp_path / "history" / "population" / (name[:-7] + ".json"))
+
+
+def test_the_small_copy_has_every_column_population_reads():
+    """It raises on a column that is not there, so a missing one would be found
+    only when somebody ran it."""
+    with open(os.path.join(HISTORY, "population.py"), encoding="utf-8") as fh:
+        listed = re.search(r"^COLS = \[(.*?)\]", fh.read(), re.S | re.M).group(1)
+    wanted = set(re.findall(r'"(\w+)"', listed))
+    assert len(wanted) > 20 and wanted | set(compare.READ) <= compare.KEPT
 
 
 def test_a_missing_archives_folder_is_named(tmp_path):

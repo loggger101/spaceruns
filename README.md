@@ -104,9 +104,15 @@ Before every cell, not only the first:
 After it, the code, the packages and the inputs are asked about again, because
 the model's workers read them while it runs. The log must say Rust was on, give
 the row count the file has, and Stage 4 must not have warned about inputs it
-goes on to use anyway; its other warnings go into the record. The archive is read back before it gets its
-name, and an existing one is never replaced. A cell that fails any of this
-stops, `status` says why, and the next cell is tried.
+goes on to use anyway; its other warnings go into the record. The archive is
+read back before it gets its name, and an existing one is never replaced. A cell
+that fails any of this stops, `status` says why, and the next cell is tried.
+
+Beside each archive, in `columns/` under the same name, is a small copy with the
+columns a comparison and `history/population.py` read, about 15% of its size.
+`compare = "paired"` and `runs.py compare` open those, so an online-only archive
+stays where it is; a row-by-row comparison reads the archives. An archive from
+before v0.2.5 has none and is read itself.
 
 Use `purpose = "timing"` when the wall clock is the point. It runs at normal
 priority and measures the cores in use and any time asleep. Any other run is

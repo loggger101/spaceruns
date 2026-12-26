@@ -10,6 +10,7 @@ import pytest
 
 import runs
 from runtool import guards, onecell
+from runtool.archive import columns_of
 
 TOML = '''description = "a test"
 commit = "0b099a3"
@@ -107,6 +108,14 @@ class Desk:
             fh.write((HEAD + "A1,2,1,1\r\n").encode())
         return str(path)
 
+    @staticmethod
+    def shrink(path):
+        """Leave an archive's small copy, and of the archive only its name."""
+        os.makedirs(os.path.dirname(columns_of(path)), exist_ok=True)
+        os.replace(path, columns_of(path))
+        with open(path, "wb") as fh:
+            fh.write(b"not on this disk")
+
 
 @pytest.fixture
 def desk(tmp_path, monkeypatch):
@@ -175,6 +184,19 @@ def test_check_says_how_much_would_be_downloaded(desk, capsys):
     assert "6 MB" in said and "--download" in said
     assert desk.say("check", "run15", "--download") == 0
     assert "6 MB" in capsys.readouterr().out
+
+
+def test_check_counts_the_small_copies(desk, capsys):
+    """Missions are compared from those, so the archives stay in the cloud."""
+    desk.ask("calc-1.49.0")
+    away = [desk.reference(name, "calc-1.49.0") for name in (GEO, LEO)]
+    desk.patch.setattr(runs, "online_only", lambda path: path in away)
+    assert desk.say("check", "run15") == 1
+    for path in away:
+        desk.shrink(path)
+    capsys.readouterr()
+    assert desk.say("check", "run15") == 0
+    assert "download" not in capsys.readouterr().out
 
 
 def test_a_bad_run_toml_is_an_answer_not_a_traceback(desk, capsys):
@@ -355,6 +377,18 @@ def test_compare_does_not_download_unasked(desk, capsys):
     a = desk.reference(GEO, "one")
     desk.patch.setattr(runs, "online_only", lambda path: True)
     assert runs.main(["compare", a, a]) == 1
+    assert "--download" in capsys.readouterr().out
+
+
+def test_compare_opens_the_small_copies(desk, capsys):
+    """But a row by row comparison needs the archives themselves."""
+    a, b = desk.reference(GEO, "one"), desk.reference(GEO, "two")
+    for path in (a, b):
+        desk.shrink(path)
+    desk.patch.setattr(runs, "online_only", lambda path: path in (a, b))
+    assert runs.main(["compare", a, b]) == 0
+    assert json.loads(capsys.readouterr().out)["paired_median"] == 1.0
+    assert runs.main(["compare", a, b, "--identical"]) == 1
     assert "--download" in capsys.readouterr().out
 
 

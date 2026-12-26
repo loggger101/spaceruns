@@ -10,6 +10,14 @@ READ = ["designation", "spectral_type", "vehicle", "propellant", "power_source",
         "concentration_ratio", "total_cost_usd", "gross_value_usd", "payload_kg",
         "programme_missions", "fleet_ships", "settle_repairs", "ep_return_unit_kg",
         "pipeline_version"]
+# The small copy of a result: those, what history/population.py reads, and what a
+# person asks of a result first.
+KEPT = frozenset(READ) | {
+    "name", "roi", "profit_usd", "viable", "catalog_date", "max_payload_kg",
+    "aerocapture_return", "isru_return", "thrust_scaling", "missions_per_ship",
+    "trips_per_ship", "rig_trip_limit_binds", "campaign_cadence_yr",
+    "cadence_window_bound", "programme_span_yr", "programme_calendar_multiplier",
+    "saturation_multiplier", "market_clearing_fraction", "unsold_payload_kg"}
 # A ratio this close to 1 is the same answer.
 SAME = 1e-12
 

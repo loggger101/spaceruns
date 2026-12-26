@@ -1,7 +1,11 @@
 """Keep a finished cell's result: compress it beside its final name, read it
-back, and only then give it that name, once."""
+back, and only then give it that name, once.  The columns a comparison reads go
+into a small copy, in a folder of its own under the archives: nothing that lists
+or globs the archives sees it, and an archive without one is read itself."""
+import csv
 import gzip
 import hashlib
+import itertools
 import os
 import shutil
 import time
@@ -57,6 +61,48 @@ def rename_once(old, new):
     else:                       # rename(2) replaces; link(2) does not
         os.link(old, new)
         os.unlink(old)
+
+
+def columns_of(archive_path):
+    """Where an archive's small copy is, whether or not there is one."""
+    folder, name = os.path.split(archive_path)
+    return os.path.join(folder, "columns", name)
+
+
+def for_comparing(archive_path):
+    """What to open to compare missions: the small copy, or the archive."""
+    small = columns_of(archive_path)
+    return small if os.path.exists(small) else archive_path
+
+
+def keep_columns(csv_path, archive_path, columns):
+    """Write the small copy: those of `columns` the result has, read back.
+
+    Called before the archive has its name, so one that is there already is
+    from a try that a kill ended, and is written over.
+    """
+    final = columns_of(archive_path)
+    part = final + ".part"
+    os.makedirs(os.path.dirname(final), exist_ok=True)
+
+    def kept(fh):
+        """The result's rows, cut down."""
+        rows = csv.reader(fh)
+        head = next(rows)
+        at = [n for n, name in enumerate(head) if name in columns]
+        for row in itertools.chain([head], rows):
+            yield [row[n] for n in at]
+
+    with open(csv_path, encoding="utf-8", newline="") as src:
+        with gzip.open(part, "wt", 6, encoding="utf-8", newline="") as dst:
+            csv.writer(dst, lineterminator="\r\n").writerows(kept(src))
+        src.seek(0)
+        with gzip.open(part, "rt", encoding="utf-8", newline="") as back:
+            same = all(a == b for a, b in itertools.zip_longest(kept(src), csv.reader(back)))
+    if not same:
+        os.remove(part)
+        raise ArchiveDamaged("%s does not read back as %s" % (part, csv_path))
+    patiently(os.replace, part, final)
 
 
 def store(csv_path, archive_path, note):

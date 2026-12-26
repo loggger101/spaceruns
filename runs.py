@@ -21,6 +21,7 @@ import threading
 
 from quietqueue import Job, already_running, run_queue, supervise
 
+from runtool.archive import for_comparing
 from runtool.compare import CompareError, identical, paired
 from runtool.guards import calc_version, problem, snapshot
 from runtool.onecell import (Folders, Unreadable, now, read_json, run_cell,
@@ -110,10 +111,13 @@ def check(settings, places):
             other = os.path.join(places.cells, reference_name(cell, settings.compare_with))
             if not os.path.exists(other):
                 bad.append("%s is not there to compare with" % other)
-            elif online_only(other):
+                continue
+            if settings.compare == "paired":
+                other = for_comparing(other)
+            if online_only(other):
                 away.append(os.path.getsize(other))
     if away:
-        print("  comparing downloads %d online-only archives, %.0f MB"
+        print("  comparing downloads %d online-only files, %.0f MB"
               % (len(away), sum(away) / 1e6))
         if not places.download:
             bad.append("downloading them needs --download")
@@ -271,6 +275,8 @@ def compare(args):
     if gone:
         print("there is no %s" % " and no ".join(gone))
         return 1
+    if not args.identical:
+        args.old, args.new = for_comparing(args.old), for_comparing(args.new)
     away = [p for p in (args.old, args.new) if online_only(p)]
     if away and not args.download:
         print("online-only, so comparing downloads %.0f MB and needs --download: %s"
