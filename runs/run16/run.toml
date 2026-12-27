@@ -1,0 +1,6 @@
+description = "all eight destinations at calc 1.51.0, whose searches of concentration and fleet size are finer"
+commit = "c6972df"                   # economicspace master v1.111.0
+destinations = ["mars_surface", "lunar_surface", "mars_orbit", "cislunar", "geo", "gto", "leo", "earth_surface"]
+cells = ["benef/on"]
+purpose = "results"
+compare_with = "calc-1.50.1"         # run 15, before the two searches
