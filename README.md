@@ -26,7 +26,7 @@ downloads only when it is given `--download`.
 ## What it needs
 
 - `py -m pip install -r requirements.txt`, once.
-- A checkout of economicspace with its inputs and its Rust modules installed;
+- A checkout of economicspace with its inputs and its Rust engine installed;
   [its README](https://github.com/loggger101/economicspace#readme) says how to
   get both.
   The first of these that is given decides: `--economicspace PATH`, the
@@ -112,7 +112,7 @@ Before every cell, not only the first:
   master v1.105.0 the model itself is one of them, spacemission;
 - the model's files are `commit`'s, with nothing edited and nothing extra.
   Later commits that touch only documents are fine;
-- the inputs, the packages, both Rust modules and `run.toml` are what they
+- the inputs, the packages, the Rust engine and `run.toml` are what they
   were when the run started;
 - the catalog, as one file or split in two, is the release the checkout pins, by
   the manifest Stage 1 leaves beside it. A catalog cut down from it runs, and its
