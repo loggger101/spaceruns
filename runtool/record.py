@@ -74,7 +74,9 @@ def release_note(record):
     for name, d in cells.items():
         flown = d.get("economy")
         if flown:
-            parts.append("`%s` as one economy: cost over revenue %sx with %d programmes, the "
+            best = flown["best_programmes"]
+            parts.append("`%s` as one economy: cost over revenue %sx with %d programme%s, the "
                          "best of the %d flown." % (name, format(flown["best_ratio"], ",.4f"),
-                                                    flown["best_programmes"], flown["programmes"]))
+                                                    best, "" if best == 1 else "s",
+                                                    flown["programmes"]))
     return "\n\n".join(parts)
