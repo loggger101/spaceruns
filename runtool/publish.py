@@ -51,6 +51,20 @@ def archives(record, places):
     return found
 
 
+def economies(record, places):
+    """[(path, sha256)] of what each run of every hub at once flew, held to the record."""
+    found = [(os.path.join(places.cells, "economy", name), sha) for d in record["done"]
+             for name, sha in (d.get("economy") or {}).get("files", {}).items()]
+    for path, sha in found:
+        if not os.path.exists(path):
+            raise PublishError("not there: %s" % path)
+        if online_only(path):
+            fetch(path)
+        if digest(path) != sha:
+            raise PublishError("%s is not the file the record names" % path)
+    return found
+
+
 def small_copies(record, places, folder):
     """[(path, sha256)] of each archive's small copy, made in `folder` if it is
     not there: it only gets its name once it is whole, and an archive never
@@ -92,7 +106,7 @@ def write_down(record, record_path, files, folder):
     return [(p, digest(p)) for p in (os.path.join(folder, RECORD), os.path.join(folder, SUMS))]
 
 
-def notes(record, whole, small):
+def notes(record, whole, small, economy=()):
     """The release's text: what was run, what came of it, what each file is, and
     the terms it is under."""
     import spaceview
@@ -126,7 +140,10 @@ def notes(record, whole, small):
             "| file | bytes | sha256 |", "|---|---|---|"]
     out += ["| `%s` | %s | `%s` |" % (os.path.basename(path),
                                        format(os.path.getsize(path), ","), sha)
-            for pair in zip(whole, small) for path, sha in pair]
+            for pair in [*zip(whole, small), economy] for path, sha in pair]
+    if economy:
+        out += ["", "The `economy` files are the programmes flown to every hub at once, in "
+                "the order they were picked, and what each hub bought."]
     out += ["", "`%s` has the same checksums for `sha256sum -c`, and `%s` is the run's own "
             "record." % (SUMS, RECORD), ""]
     with open(TERMS, encoding="utf-8") as fh:

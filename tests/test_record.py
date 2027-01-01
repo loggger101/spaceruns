@@ -141,3 +141,16 @@ def test_economicspace_takes_no_time_from_a_results_record(tmp_path):
     record.write_text(json.dumps(make_record(settings(purpose="results"), LAUNCHED, states(None))),
                       encoding="utf-8")
     assert timed_cells(record) == {}
+
+
+def test_a_destination_flown_the_first_time_is_in_the_note():
+    """Beside the table of the ones that were compared, with what its economy came to."""
+    got, name = states(), "cislunar__benef__search-on"
+    del got[name]["compare"], got[name]["compared_with"]
+    got[name]["economy"] = {"best_ratio": 2.5437, "best_programmes": 2, "programmes": 40,
+                            "files": {"x__economy_hubs.csv": "e"}}
+    record = make_record(settings(first_time=("cislunar",)), LAUNCHED, got)
+    assert record["done"][3]["economy"]["files"] == {"x__economy_hubs.csv": "e"}
+    note = release_note(record)
+    assert note.count("| `cislunar__") == 4 and "| **total** |" in note and "2.5437x" in note
+    assert "2 programmes, the best of the 40 flown" in note

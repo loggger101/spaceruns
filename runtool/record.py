@@ -6,7 +6,7 @@ from .settings import cell_name
 # Of a cell's state, what the record keeps as it is.
 KEPT = ("started", "finished", "wall_s", "avg_cores", "other_cores", "suspended_s",
         "rc", "archive", "gz_sha256", "calc_version", "warnings", "compare",
-        "compared_with")
+        "compared_with", "economy", "made_from")
 
 
 class RecordError(Exception):
@@ -53,17 +53,30 @@ def make_record(settings, launched, states):
             "finished": max(d["finished"] for d in done), "done": done}
 
 
+def _alone(name, d):
+    """A cell's row where nothing was compared, or its comparison has no numbers."""
+    said = d.get("compare")
+    return "| `%s` | %sx | %s | %sx | %s |" % (
+        name, format(d["best_obj"], ",.4f"), d["winner"],
+        format(d["median_obj"], ",.4f") if d.get("median_obj") else "-",
+        "%s with `%s`" % (said["verdict"], d["compared_with"]) if said else "-")
+
+
 def release_note(record):
-    """The Markdown table for economicspace's release note."""
+    """The Markdown tables for economicspace's release note."""
     cells = {d["cell"]: d for d in record["done"]}
-    compared = {n: d["compare"] for n, d in cells.items() if d.get("compare")}
-    if compared and all("best_old" in c for c in compared.values()):
-        return table(compared)
-    lines = ["| cell | best mission | body | median body | compared |", "|---|---|---|---|---|"]
+    pairs = {n: d["compare"] for n, d in cells.items() if "best_old" in (d.get("compare") or {})}
+    parts = [table(pairs)] if pairs else []
+    rest = [_alone(n, d) for n, d in cells.items() if n not in pairs]
+    if rest:
+        parts.append("\n".join(["| cell | best mission | body | median body | compared |",
+                                "|---|---|---|---|---|"] + rest))
     for name, d in cells.items():
-        said = d.get("compare")
-        lines.append("| `%s` | %sx | %s | %sx | %s |" % (
-            name, format(d["best_obj"], ",.4f"), d["winner"],
-            format(d["median_obj"], ",.4f") if d.get("median_obj") else "-",
-            "%s with `%s`" % (said["verdict"], d["compared_with"]) if said else "-"))
-    return "\n".join(lines)
+        flown = d.get("economy")
+        if flown:
+            best = flown["best_programmes"]
+            parts.append("`%s` as one economy: cost over revenue %sx with %d programme%s, the "
+                         "best of the %d flown." % (name, format(flown["best_ratio"], ",.4f"),
+                                                    best, "" if best == 1 else "s",
+                                                    flown["programmes"]))
+    return "\n\n".join(parts)

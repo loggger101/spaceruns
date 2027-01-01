@@ -12,7 +12,9 @@ SEARCHES = ("off", "on")
 PURPOSES = ("results", "timing")
 COMPARISONS = ("paired", "identical")
 REQUIRED = ("description", "commit", "destinations", "cells", "purpose")
-OPTIONAL = {"label": "", "compare_with": "", "compare": "paired", "workers": 12}
+SOLAR_SYSTEM = "solar_system"       # every place in space at once
+OPTIONAL = {"label": "", "compare_with": "", "compare": "paired", "workers": 12,
+            "first_time": []}
 # Part of a file name: never a separator, a space, or a name of dots alone.
 _NAME_PART = re.compile(r"(?!\.+$)[A-Za-z0-9._-]+")
 
@@ -38,10 +40,28 @@ class Settings:
     compare: str
     workers: int
     digest: str         # sha256 of the file these were read from
+    first_time: tuple = ()      # destinations `compare_with` has no archive of
 
     def queue(self):
-        """Every cell: destinations in the order written, each with its cells."""
-        return [Cell(d, *pair.split("/")) for d in self.destinations for pair in self.cells]
+        """Every cell: destinations in the order written, each with its cells, and the
+        solar system last, because it is made from the others."""
+        cells = [Cell(d, *pair.split("/")) for d in self.destinations for pair in self.cells]
+        return sorted(cells, key=lambda cell: cell.destination == SOLAR_SYSTEM)
+
+    def compares(self, cell):
+        """Whether this cell has an older result to be compared with."""
+        return bool(self.compare_with) and cell.destination not in self.first_time
+
+    def made_from(self, cell, priced):
+        """The cells of this run that a solar system cell takes its asteroids from, or [].
+
+        It flies every asteroid to each hub and keeps the best, so where the run has a
+        cell for each of them, flying them again would only give the same rows.  `priced`
+        is every destination with prices; the hubs are the ones in space."""
+        hubs = set(priced) - {SOLAR_SYSTEM, "earth_surface"}
+        if cell.destination != SOLAR_SYSTEM or not hubs <= set(self.destinations):
+            return []
+        return [cell._replace(destination=d) for d in self.destinations if d in hubs]
 
 
 def _list_problems(key, value, good, wanted):
@@ -77,6 +97,11 @@ def _problems(got):
         ["compare: %r is not one of %s" % (v, ", ".join(COMPARISONS))],
         "workers": lambda v: [] if type(v) is int and v > 0 else
         ["workers: %r is not a whole number above 0" % (v,)],
+        "first_time": lambda v: _list_problems(
+            "first_time", v, lambda d: d in (got.get("destinations") or ()),
+            "one of this run's destinations") + (
+                [] if got.get("compare_with") else
+                ["first_time is for a run with compare_with"]),
     }
     for key in ("label", "compare_with"):
         checks[key] = lambda v, key=key: [] if isinstance(v, str) and (

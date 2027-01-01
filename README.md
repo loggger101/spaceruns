@@ -52,6 +52,15 @@ purpose = "results"                  # or "timing"
 compare_with = "calc-1.49.13__xenon" # the archives to compare with, optional
 ```
 
+`first_time = ["solar_system"]` names the destinations `compare_with` has no archive of,
+because no model before could fly them. Any other missing one still stops the run.
+
+**The solar system** is a destination like the others: `"solar_system"`. Where the run has
+all seven hubs in space too, its cell runs last and takes each asteroid's mission from
+their finished results in place of flying every asteroid to every hub again, which gives
+the same file. The record names the archives under `made_from`. In a run without all of
+them it flies everything itself, which takes as long as the seven do.
+
 Also optional: `label`, for a name of its own when an archive's is taken;
 `compare`, `"paired"` (body by body, the default) or `"identical"` (row by
 row); and `workers`, 12 unless given. Commit the file.
@@ -60,7 +69,7 @@ row); and `workers`, 12 unless given. Commit the file.
 
 ```
 py runs.py check run15       # what it would do, and anything that would stop it
-py runs.py smoke run15       # the first cell on 200 rows, into scratch
+py runs.py smoke run15       # the first cell, and any first_time one, on 200 rows, into scratch
 ```
 
 **3. Start it.** `start` checks and smokes first, then leaves the run going
@@ -94,7 +103,8 @@ py runs.py publish run15
 ```
 
 The release is `results-run15`: each cell's archive, held to the record's sha256; its
-small copy; the record; the checksums; and what the data's sources ask of whoever uses
+small copy; what a solar system cell flew to every hub at once (`economy_*.csv`); the
+record; the checksums; and what the data's sources ask of whoever uses
 it (`runtool/terms.md`). It stays a draft until GitHub's sha256 of every file is the one
 here, and a try that was cut short carries on with the same draft. One that is out is
 never changed. The small copies are made from the catalog in `--inputs`, which has to be

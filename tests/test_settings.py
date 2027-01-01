@@ -62,6 +62,8 @@ def test_archive_names():
     ({"destinations": "geo"}, "destinations"), ({"destinations": ["../x"]}, "../x"),
     ({"compare_with": "a/b"}, "compare_with"), ({"description": ""}, "description"),
     ({"compare_with": "."}, "compare_with"), ({"label": ".."}, "label"),
+    ({"first_time": ["leo"]}, "leo"), ({"first_time": "geo"}, "first_time"),
+    ({"first_time": ["geo"], "compare_with": ""}, "compare_with"),
 ])
 def test_bad_settings_are_refused(tmp_path, change, says):
     """Each is refused with a word that says which."""
@@ -98,3 +100,21 @@ def test_no_such_run(tmp_path):
     with pytest.raises(SettingsError) as e:
         load(str(tmp_path / "gone" / "run.toml"))
     assert "gone" in str(e.value)
+
+
+def test_a_destination_may_have_nothing_to_compare_with(tmp_path):
+    """One the older model could not fly is named, and the others are compared."""
+    s = load(write(tmp_path, {**GOOD, "first_time": ["cislunar"]}))
+    assert [s.compares(c) for c in s.queue()] == [True, True, False, False]
+    assert all(load(write(tmp_path, GOOD)).compares(c) for c in s.queue())
+
+
+def test_the_solar_system_runs_after_the_hubs_it_is_made_from(tmp_path):
+    """Wherever it is listed."""
+    s = load(write(tmp_path, {**GOOD, "destinations": ["solar_system", "geo", "leo"],
+                              "cells": ["benef/on"]}))
+    assert [c.destination for c in s.queue()] == ["geo", "leo", "solar_system"]
+    assert [c.destination for c in s.made_from(s.queue()[2], {"geo", "leo", "earth_surface",
+                                                             "solar_system"})] == ["geo", "leo"]
+    assert s.made_from(s.queue()[2], {"geo", "leo", "gto"}) == []
+    assert s.made_from(s.queue()[0], {"geo", "leo"}) == []

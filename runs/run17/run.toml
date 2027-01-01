@@ -1,0 +1,7 @@
+description = "all nine destinations at calc 1.52.0: a mission designed for each asteroid, and the solar system as one economy"
+commit = "6abf1be"                   # economicspace master v1.113.0
+destinations = ["cislunar", "mars_orbit", "lunar_surface", "geo", "gto", "mars_surface", "leo", "earth_surface", "solar_system"]
+cells = ["benef/on"]
+purpose = "results"
+compare_with = "calc-1.51.0"         # run 16
+first_time = ["solar_system"]        # no older result to compare with

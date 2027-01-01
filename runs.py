@@ -1,7 +1,7 @@
 """Full runs of economicspace's Stage 4: checked, resumable, and recorded.
 
     py runs.py check NAME      everything a cell checks, and the size of the job
-    py runs.py smoke NAME      the first cell on 200 rows, into scratch
+    py runs.py smoke NAME      the first cell, and any first_time one, on 200 rows, into scratch
     py runs.py start NAME      start it with no console; safe to repeat
     py runs.py status NAME     done, running, failed, and why
     py runs.py record NAME     write record.json; print the release note's table
@@ -28,8 +28,8 @@ from runtool.guards import calc_version, problem, snapshot
 from runtool.onecell import (Folders, Unreadable, now, read_json, run_cell,
                              write_json)
 from runtool.places import fetch, find_places, online_only
-from runtool.publish import (PublishError, archives, notes, release, small_copies, tag_of,
-                             write_down)
+from runtool.publish import (PublishError, archives, economies, notes, release, small_copies,
+                             tag_of, write_down)
 from runtool.record import RecordError, finished, make_record, release_note
 from runtool.settings import (SettingsError, archive_name, cell_name, load,
                               reference_name)
@@ -112,6 +112,11 @@ def check(settings, places):
             bad.append("%s is there already; a label gives this run's a name of its own" % name)
         if settings.compare_with:
             other = os.path.join(places.cells, reference_name(cell, settings.compare_with))
+            if not settings.compares(cell):
+                if os.path.exists(other):
+                    bad.append("%s is there to compare with, and first_time says there is none"
+                               % other)
+                continue
             if not os.path.exists(other):
                 bad.append("%s is not there to compare with" % other)
                 continue
@@ -137,12 +142,18 @@ def check(settings, places):
 
 
 def smoke(settings, places):
-    """The first cell on a few rows, through every step; whether it worked."""
-    cell = settings.queue()[0]
-    print("smoke test: %s, %d rows" % (cell_name(cell), SMOKE_ROWS), flush=True)
-    code = run_cell(settings, places, cell, rows=SMOKE_ROWS)
-    print("smoke test %s" % ("passed" if code == 0 else "FAILED with %d" % code))
-    return code == 0
+    """The first cell on a few rows, through every step, and the first of each
+    destination flown for the first time; whether they worked."""
+    cells = settings.queue()
+    tried = [cells[0]] + [next(c for c in cells if c.destination == d)
+                          for d in settings.first_time if d != cells[0].destination]
+    for cell in tried:
+        print("smoke test: %s, %d rows" % (cell_name(cell), SMOKE_ROWS), flush=True)
+        code = run_cell(settings, places, cell, rows=SMOKE_ROWS)
+        print("smoke test %s" % ("passed" if code == 0 else "FAILED with %d" % code))
+        if code:
+            return False
+    return True
 
 
 def _committed(settings, name="run.toml"):
@@ -284,10 +295,12 @@ def publish(settings, places, dry_run):
     try:
         whole = archives(got, places)
         small = small_copies(got, places, folder)
-        files = whole + small + write_down(got, path, whole + small, folder)
+        economy = economies(got, places)
+        files = whole + small + economy
+        files += write_down(got, path, files, folder)
         text = os.path.join(folder, "notes.md")
         with open(text, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(notes(got, whole, small))
+            fh.write(notes(got, whole, small, economy))
         size = sum(os.path.getsize(p) for p, _ in files) / 1e6
         print("%s: %d files, %.0f MB; its text is %s" % (tag_of(settings.name), len(files),
                                                           size, text))
@@ -342,7 +355,8 @@ def _parser():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = ap.add_subparsers(dest="command", required=True, metavar="COMMAND")
     for name, does in (("check", "say what it would do, and what stops it"),
-                       ("smoke", "run its first cell on %d rows" % SMOKE_ROWS),
+                       ("smoke", "run its first cell, and any first_time one, on %d rows"
+                                 % SMOKE_ROWS),
                        ("start", "start or resume it, with no console"),
                        ("status", "say where each cell is"),
                        ("record", "write record.json, once every cell is done"),
