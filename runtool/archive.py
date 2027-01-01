@@ -105,6 +105,29 @@ def keep_columns(csv_path, archive_path, columns):
     patiently(os.replace, part, final)
 
 
+def keep_economy(folder, archive_path, economy):
+    """Keep the files of a run that flew every hub at once beside its archive, in a
+    folder of their own; what the record says of them.
+
+    `economy` is the model's word on them in its manifest.  They are a few kilobytes,
+    so they stay as they are.  Called before the archive has its name, as
+    `keep_columns` is, and writes over what a killed try left.
+    """
+    base, name = os.path.split(archive_path)
+    os.makedirs(os.path.join(base, "economy"), exist_ok=True)
+    files = {}
+    for one in economy["files"].values():
+        kept = "%s__%s" % (name[:-len(".csv.gz")], one["name"])
+        final = os.path.join(base, "economy", kept)
+        shutil.copyfile(os.path.join(folder, one["name"]), final + ".part")
+        if digest(final + ".part") != one["sha256"]:
+            os.remove(final + ".part")
+            raise ArchiveDamaged("%s is not what the model wrote" % one["name"])
+        patiently(os.replace, final + ".part", final)
+        files[kept] = one["sha256"]
+    return {**{k: v for k, v in economy.items() if k != "files"}, "files": files}
+
+
 def store(csv_path, archive_path, note):
     """Archive a result and delete the raw file; the two sha256s.
 

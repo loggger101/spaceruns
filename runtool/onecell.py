@@ -16,7 +16,7 @@ import time
 import traceback
 
 from .archive import (ArchiveDamaged, ArchiveTaken, digest, for_comparing, keep_columns,
-                      patiently, store)
+                      keep_economy, patiently, store)
 from .compare import KEPT, CompareError, identical, paired, summary
 from .guards import binaries, calc_version, changed, problem
 from .places import fetch, online_only
@@ -168,6 +168,11 @@ def warned(result):
     return read_json(os.path.join(os.path.dirname(result), MANIFEST), {}).get("warnings")
 
 
+def economy_of(result):
+    """What the model says of the economy it flew after this result, or None."""
+    return read_json(os.path.join(os.path.dirname(result), MANIFEST), {}).get("economy")
+
+
 def doubt(log_path, name, result):
     """Why a finished cell's result is not to be trusted, or None."""
     with open(log_path, encoding="utf-8", errors="replace") as fh:
@@ -190,6 +195,10 @@ def doubt(log_path, name, result):
     rows = _lines(result) - 1
     if rows != int(done.group(1)):
         return "the log says %s rows and %s has %d" % (done.group(1), result, rows)
+    for one in ((economy_of(result) or {}).get("files") or {}).values():
+        path = os.path.join(os.path.dirname(result), one["name"])
+        if not os.path.exists(path) or digest(path) != one["sha256"]:
+            return "%s is not the file the manifest describes" % path
     return None
 
 
@@ -218,7 +227,7 @@ def _opened(settings, archive):
 def _reference(settings, places, cell):
     """What to read of the archive to compare with, or None; stops the cell when
     it is no use."""
-    if not settings.compare_with:
+    if not settings.compares(cell):
         return None
     path = os.path.join(places.cells, reference_name(cell, settings.compare_with))
     if not os.path.exists(path):
@@ -265,9 +274,9 @@ def _model(settings, places, cell, folders, state, save, rows):
     save()
     os.makedirs(out, exist_ok=True)
     os.makedirs(folders.logs, exist_ok=True)
-    for left in (result, os.path.join(out, MANIFEST)):
-        if os.path.exists(left):
-            patiently(os.remove, left)
+    for left in os.listdir(out):            # a try that was ended leaves its own
+        if left.endswith((".csv", ".json")):
+            patiently(os.remove, os.path.join(out, left))
     job = {"model": places.model, "inputs": places.inputs, "output": out,
            "destination": cell.destination, "ore": cell.ore, "search": cell.search,
            "workers": settings.workers, "rows": rows, "binaries": binaries(places.model)}
@@ -315,6 +324,9 @@ def _cell(settings, places, cell, folders, state, save, rows):
             state.update(got)
             save()
         try:
+            economy = economy_of(result)
+            if economy:
+                state["economy"] = keep_economy(os.path.dirname(result), final, economy)
             keep_columns(result, final, KEPT)
             store(result, final, note)
         except ArchiveTaken:

@@ -213,6 +213,16 @@ def test_smoke_runs_the_first_cell(desk):
     assert desk.smoked == [("geo", 200)] and desk.started == []
 
 
+def test_smoke_runs_a_first_time_destination_too(desk):
+    """Nothing has shown yet that the model can fly it."""
+    desk.ask("calc-1.49.0")
+    desk.reference(GEO, "calc-1.49.0")
+    path = desk.here / "runs" / "run15" / "run.toml"
+    path.write_text(path.read_text() + 'first_time = ["leo"]\n')
+    assert desk.say("smoke", "run15") == 0
+    assert desk.smoked == [("geo", 200), ("leo", 200)]
+
+
 def test_start(desk):
     """`start` smokes, notes what was launched, and starts the driver detached."""
     assert desk.say("start", "run15") == 0
@@ -454,3 +464,16 @@ def test_status_says_when_a_result_is_not_identical(desk, capsys):
     assert desk.say("status", "run15") == 0
     geo, leo = capsys.readouterr().out.splitlines()[1:]
     assert "DIFFER" in geo and "x.csv.gz" in geo and "IDENTICAL" in leo
+
+
+def test_check_takes_a_first_time_destination(desk, capsys):
+    """It wants no archive of it, and says so where there is one after all."""
+    desk.ask("calc-1.49.0")
+    desk.reference(GEO, "calc-1.49.0")
+    path = desk.here / "runs" / "run15" / "run.toml"
+    path.write_text(path.read_text() + 'first_time = ["leo"]\n')
+    assert desk.say("check", "run15") == 0
+    desk.reference(LEO, "calc-1.49.0")
+    capsys.readouterr()
+    assert desk.say("check", "run15") == 1
+    assert "first_time" in capsys.readouterr().out

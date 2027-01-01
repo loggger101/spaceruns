@@ -471,3 +471,61 @@ def test_an_error_nobody_expected_is_the_reason(world):
     world.patch.setattr(onecell, "store", real)
     assert world.run() == 0 and len(world.ran) == 1     # archived, not run again
     assert "stopped" not in world.state
+
+
+def test_a_first_time_destination_runs_without_an_older_result(world):
+    """Without being named so, the cell stops before the model starts."""
+    world.set(compare_with="calc-1.49.0")
+    assert world.run() == onecell.STOPPED and world.ran == []
+    world.set(first_time=("geo",))
+    assert world.run() == 0
+    assert "compare" not in world.state and world.archive.exists()
+
+
+HUBS = b"place,size\r\nleo,1.5\r\n"
+
+
+def economy(sha=None):
+    """The manifest of a run that flew every hub at once and wrote one file of it."""
+    import hashlib
+    return {"warnings": [], "economy": {"best_ratio": 2.5, "best_programmes": 2, "programmes": 40,
+            "files": {"hubs": {"name": "economy_hubs.csv", "rows": 1,
+                               "sha256": sha or hashlib.sha256(HUBS).hexdigest()}}}}
+
+
+def flies_hubs(world, manifest, write=True):
+    """The stand-in model writes an economy file too."""
+    world.child(manifest=manifest)
+    path = world.folder / "child.py"
+    if write:
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("sys.stdout.write(", "open(os.path.join(job['output'], "
+                        "'economy_hubs.csv'), 'wb').write(%r)\nsys.stdout.write(" % HUBS, 1),
+                        encoding="utf-8")
+
+
+def test_what_was_flown_to_every_hub_at_once_is_kept(world):
+    """Beside the archive, by its name, and on the record."""
+    flies_hubs(world, economy())
+    assert world.run() == 0
+    kept = world.folder / "cells" / "economy" / (NAME + "__calc-1.50.0__economy_hubs.csv")
+    assert kept.read_bytes() == HUBS
+    assert world.state["economy"] == {"best_ratio": 2.5, "best_programmes": 2, "programmes": 40,
+                                      "files": {kept.name: digest(kept)}}
+
+
+@pytest.mark.parametrize("sha, write", [("0" * 64, True), (None, False)])
+def test_an_economy_file_that_is_not_the_models_is_not_trusted(world, sha, write):
+    """One that changed, or that an earlier try alone could have left."""
+    flies_hubs(world, economy(sha), write)
+    assert world.run() == onecell.NOT_TRUSTED
+    assert "economy_hubs.csv" in world.state["stopped"] and not world.archive.exists()
+
+
+def test_an_earlier_trys_files_are_gone_before_the_next(world):
+    """Or the manifest's word on them is checked against another run's."""
+    out = world.folder / "work" / "run15" / "out" / NAME
+    out.mkdir(parents=True)
+    (out / "economy_hubs.csv").write_bytes(HUBS)
+    flies_hubs(world, economy(), write=False)
+    assert world.run() == onecell.NOT_TRUSTED

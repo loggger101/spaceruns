@@ -11,7 +11,7 @@ import runs
 from runtool import publish
 from runtool.archive import digest
 from runtool.places import Places
-from runtool.publish import (PublishError, archives, notes, release, small_copies, small_name,
+from runtool.publish import (PublishError, archives, economies, notes, release, small_copies, small_name,
                              write_down)
 
 CELL = "geo__benef__search-on"
@@ -210,3 +210,23 @@ def test_the_command(monkeypatch, tmp_path, capsys):
     assert hub.releases == {} and "4 files" in capsys.readouterr().out
     assert runs.main(ask) == 0
     assert "https://x/results-run15" in capsys.readouterr().out and len(hub.sent) == 4
+
+
+def test_the_economys_files_go_out_with_it(tmp_path):
+    """Held to the record, and named in the text."""
+    record, places = run_of(tmp_path)
+    folder = tmp_path / "cells" / "economy"
+    folder.mkdir()
+    path = folder / (CELL + "__calc-1.50.1__economy_hubs.csv")
+    path.write_text("place,size\n")
+    assert economies(record, places) == []
+    record["done"][0]["economy"] = {"files": {path.name: digest(path)}}
+    (kept, sha), = economies(record, places)
+    text = notes(record, [(kept, sha)], [(kept, sha)], [(kept, sha)])
+    assert "every hub at once" in text and "| `%s` |" % path.name in text
+    path.write_text("place,size\nleo,2\n")
+    with pytest.raises(PublishError):
+        economies(record, places)
+    path.unlink()
+    with pytest.raises(PublishError):
+        economies(record, places)
