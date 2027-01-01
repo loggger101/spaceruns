@@ -6,7 +6,7 @@ from .settings import cell_name
 # Of a cell's state, what the record keeps as it is.
 KEPT = ("started", "finished", "wall_s", "avg_cores", "other_cores", "suspended_s",
         "rc", "archive", "gz_sha256", "calc_version", "warnings", "compare",
-        "compared_with", "economy")
+        "compared_with", "economy", "made_from")
 
 
 class RecordError(Exception):

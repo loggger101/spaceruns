@@ -240,6 +240,13 @@ def _code_problem(settings, places):
     return None
 
 
+def priced(places):
+    """The destinations the pinned price release has a table for."""
+    with open(os.path.join(places.inputs, "mineral_value", price_release(places.model),
+                           "manifest.json"), encoding="utf-8") as fh:
+        return {entry.get("destination") for entry in json.load(fh)["files"].values()}
+
+
 def _missing(settings, places):
     """What a cell of this run would look for and not find."""
     release = price_release(places.model)
@@ -253,9 +260,8 @@ def _missing(settings, places):
     if have not in (None, pin):
         return ("the catalog in %s is %s, and this checkout pins %s; its Stage 1 "
                 "installs that one" % (places.inputs, have, pin))
-    with open(os.path.join(base, "manifest.json"), encoding="utf-8") as fh:
-        priced = {entry.get("destination") for entry in json.load(fh)["files"].values()}
-    without = [d for d in settings.destinations if d not in priced]
+    have = priced(places)
+    without = [d for d in settings.destinations if d not in have]
     if without:
         return "%s has no prices for %s" % (release, ", ".join(without))
     for name in binaries(places.model):

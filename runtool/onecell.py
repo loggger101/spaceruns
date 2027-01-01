@@ -18,7 +18,7 @@ import traceback
 from .archive import (ArchiveDamaged, ArchiveTaken, digest, for_comparing, keep_columns,
                       keep_economy, patiently, store)
 from .compare import KEPT, CompareError, identical, paired, summary
-from .guards import binaries, calc_version, changed, problem
+from .guards import binaries, calc_version, changed, priced, problem
 from .places import fetch, online_only
 from .settings import archive_name, cell_name, reference_name
 
@@ -255,6 +255,24 @@ def _ours(archive, state):
     return bool(state.get("gz_sha256")) and digest(archive) == state["gz_sha256"]
 
 
+def _hubs(settings, places, cell, folders, rows):
+    """{archive: sha256} a solar system cell is made from, or {} where it flies itself;
+    stops the cell when one of them is not finished or not this run's any more."""
+    found = {}
+    for hub in [] if rows else settings.made_from(cell, priced(places)):
+        name = cell_name(hub)
+        state = read_json(os.path.join(folders.state, name + ".json"), {})
+        path = os.path.join(folders.cells, state.get("archive") or name)
+        if state.get("rc") != 0 or not os.path.exists(path):
+            raise _Stop(STOPPED, "it is made from %s, which is not finished; start the run "
+                                 "again and it follows that" % name)
+        if not _ours(path, state):
+            raise _Stop(STOPPED, "it is made from %s, and that is not the file this run "
+                                 "archived" % path)
+        found[state["archive"]] = state["gz_sha256"]
+    return found
+
+
 def _model(settings, places, cell, folders, state, save, rows):
     """Run the model for this cell, unless its result is already waiting."""
     name = cell_name(cell)
@@ -264,6 +282,7 @@ def _model(settings, places, cell, folders, state, save, rows):
         state.pop("stopped", None)      # killed between running and archiving
         save()
         return result
+    made_from = _hubs(settings, places, cell, folders, rows)
     before = {k: v for k, v in state.items() if k != "attempts"}
     attempts = state.get("attempts", []) + ([before] if before else [])
     state.clear()
@@ -280,6 +299,10 @@ def _model(settings, places, cell, folders, state, save, rows):
     job = {"model": places.model, "inputs": places.inputs, "output": out,
            "destination": cell.destination, "ore": cell.ore, "search": cell.search,
            "workers": settings.workers, "rows": rows, "binaries": binaries(places.model)}
+    if made_from:
+        job["hub_results"] = os.path.join(folders.cells, archive_name(
+            cell._replace(destination="{}"), state["calc_version"], settings.label))
+        state["made_from"] = made_from
     code, measured = launch(CHILD + [json.dumps(job)], log, settings.purpose == "timing")
     if code:
         state.update(finished=now(), rc=code, **measured)

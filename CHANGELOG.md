@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.0 (not released)
+
+- **The solar system can be part of a run.** Its programmes, hubs and goods
+  (`economy_*.csv`) are kept beside its archive, held to the model's own checksums,
+  recorded and published; before, only its main result was. `first_time` in `run.toml`
+  names a destination that `compare_with` has no archive of, and `smoke` tries it too.
+- **It is made from the other seven's results** where the run has them, in place of flying
+  every asteroid to every hub again. Needs spacemission 0.7.0 (`hub_results`).
+- What an ended try left in the scratch folder is cleared before the next, all of it.
+
 ## v0.3.1 (2026-12-26)
 
 - spaceview v0.1.2, so the command in a published run's text opens a file on a computer

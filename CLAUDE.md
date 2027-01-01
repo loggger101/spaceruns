@@ -29,6 +29,12 @@ how to use it. "calc 1.x" and "master v1.x" are economicspace's releases.
   copies, each by its archive's name, for a comparison to open. Add a column to
   `KEPT` in `compare.py` when a comparison comes to read it; `for_comparing` is
   the only way to one, and an archive without one is read whole.
+- **`economy/` under the archives is the record too**: the three tables a solar system
+  cell writes beside its result, by the archive's name, with their sha256 in the cell's
+  state. The model's manifest says what they are; a file it does not describe is not kept.
+- **A solar system cell is made from the run's own other cells** (`Settings.made_from`),
+  each held to the sha256 this run gave it. The hubs are the priced destinations in space,
+  read from the price release, so nothing here lists them.
 - **An archive is written once.** Nothing here overwrites or deletes one; two
   releases' results never share a name.
 - **A published release's files are never changed**: a correction is a new run, or a new

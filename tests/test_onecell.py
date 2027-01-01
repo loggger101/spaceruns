@@ -53,6 +53,8 @@ class World:
         monkeypatch.setattr(onecell, "changed", lambda s, p, launched: None)
         monkeypatch.setattr(onecell, "calc_version", lambda model: "1.50.0")
         monkeypatch.setattr(onecell, "binaries", lambda model: ["es_core"])
+        monkeypatch.setattr(onecell, "priced", lambda places: {
+            "geo", "leo", "earth_surface", "solar_system"})
         self.child()
 
     def child(self, result=NEW, log=GOOD_LOG, code=0, write=True, manifest=None):
@@ -529,3 +531,51 @@ def test_an_earlier_trys_files_are_gone_before_the_next(world):
     (out / "economy_hubs.csv").write_bytes(HUBS)
     flies_hubs(world, economy(), write=False)
     assert world.run() == onecell.NOT_TRUSTED
+
+
+SOLAR = Cell("solar_system", "benef", "on")
+
+
+def solar(world, **given):
+    """Run the solar system's cell; its exit code and its state."""
+    world.child(log=GOOD_LOG.replace("geo", "solar_system"))
+    code = run_cell(world.settings, world.places, SOLAR, **given)
+    path = world.folder / "work" / "run15" / "state" / "solar_system__benef__search-on.json"
+    return code, json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def test_the_solar_system_is_made_from_the_runs_own_hubs(world):
+    """Once each of them is finished, and not before."""
+    world.set(destinations=("geo", "leo", "solar_system"))
+    code, state = solar(world)
+    assert code == onecell.STOPPED and "geo__" in state["stopped"] and world.ran == []
+    for hub in ("geo", "leo"):
+        world.child(log=GOOD_LOG.replace("geo", hub))
+        assert run_cell(world.settings, world.places, Cell(hub, "benef", "on")) == 0
+    code, state = solar(world)
+    assert code == 0
+    job = world.ran[-1]
+    assert [os.path.exists(job["hub_results"].format(hub)) for hub in ("geo", "leo")] == [True] * 2
+    assert sorted(state["made_from"]) == [ARCHIVE, ARCHIVE.replace("geo", "leo")]
+    assert state["made_from"][ARCHIVE] == digest(world.archive)
+    assert all("hub_results" not in job for job in world.ran[:-1])
+
+
+def test_a_hub_that_changed_since_is_not_made_from(world):
+    """Its archive is the one on record, or the cell stops."""
+    world.set(destinations=("geo", "leo", "solar_system"))
+    for hub in ("geo", "leo"):
+        world.child(log=GOOD_LOG.replace("geo", hub))
+        assert run_cell(world.settings, world.places, Cell(hub, "benef", "on")) == 0
+    world.archive.write_bytes(gzip.compress(OLD.encode()))
+    code, state = solar(world)
+    assert code == onecell.STOPPED and ARCHIVE in state["stopped"]
+
+
+@pytest.mark.parametrize("has, rows", [(("geo", "solar_system"), 0),
+                                       (("geo", "leo", "solar_system"), 200)])
+def test_the_solar_system_flies_itself_where_it_has_to(world, has, rows):
+    """A run without every hub, and a smoke test, which has no results yet."""
+    world.set(destinations=has)
+    code, state = solar(world, rows=rows)
+    assert code == 0 and "made_from" not in state and "hub_results" not in world.ran[-1]

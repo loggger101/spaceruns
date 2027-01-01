@@ -107,3 +107,14 @@ def test_a_destination_may_have_nothing_to_compare_with(tmp_path):
     s = load(write(tmp_path, {**GOOD, "first_time": ["cislunar"]}))
     assert [s.compares(c) for c in s.queue()] == [True, True, False, False]
     assert all(load(write(tmp_path, GOOD)).compares(c) for c in s.queue())
+
+
+def test_the_solar_system_runs_after_the_hubs_it_is_made_from(tmp_path):
+    """Wherever it is listed."""
+    s = load(write(tmp_path, {**GOOD, "destinations": ["solar_system", "geo", "leo"],
+                              "cells": ["benef/on"]}))
+    assert [c.destination for c in s.queue()] == ["geo", "leo", "solar_system"]
+    assert [c.destination for c in s.made_from(s.queue()[2], {"geo", "leo", "earth_surface",
+                                                             "solar_system"})] == ["geo", "leo"]
+    assert s.made_from(s.queue()[2], {"geo", "leo", "gto"}) == []
+    assert s.made_from(s.queue()[0], {"geo", "leo"}) == []

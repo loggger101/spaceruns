@@ -92,6 +92,8 @@ def main(job):
                    "eval_row_cap": job["rows"],
                    "mineral_catalog_file": release_table(
                        inputs, cfg.mineral.price_release, job["destination"])})
+    if job.get("hub_results"):
+        put(cfg.calc, {"hub_results": job["hub_results"]})
     asked = {"input_dir": inputs, "output_dir": output,
              "delivery_destination": job["destination"],
              "use_beneficiation": job["ore"] == "benef",
